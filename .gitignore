@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.tools/
+.env
+.env.*
+!.env.example
+.admin-key
+tmp/
+EF01_Equipo_BienestarCalacoto.pdf
+*.mdf
+*.ldf
+*.bak

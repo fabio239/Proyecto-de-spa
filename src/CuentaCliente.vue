@@ -1,0 +1,51 @@
+<script setup>
+import { ref } from 'vue'
+import { accederCliente } from './api'
+import { clienteActual } from './sesionCliente'
+
+defineProps({ motivo: { type: String, default: 'para reservar' } })
+const registro = ref(true)
+const nombre = ref('')
+const correo = ref('')
+const clave = ref('')
+const ocupado = ref(false)
+const error = ref('')
+
+async function acceder() {
+  if (ocupado.value) return
+  ocupado.value = true
+  error.value = ''
+  try {
+    clienteActual.value = await accederCliente({
+      nombre: nombre.value, correo: correo.value, clave: clave.value
+    }, registro.value)
+  } catch (err) {
+    error.value = err.response?.data?.mensaje ?? 'No pudimos conectar con el servicio de cuentas.'
+  } finally {
+    ocupado.value = false
+  }
+}
+</script>
+
+<template>
+  <form @submit.prevent="acceder">
+    <fieldset :disabled="ocupado">
+      <legend>{{ registro ? 'Crea tu cuenta' : 'Inicia sesión' }} {{ motivo }}</legend>
+      <label v-if="registro">Nombre completo
+        <input v-model.trim="nombre" autocomplete="name" required minlength="2" maxlength="100">
+      </label>
+      <label>Correo electrónico
+        <input v-model.trim="correo" type="email" autocomplete="email" required maxlength="254">
+      </label>
+      <label>Contraseña
+        <input v-model="clave" type="password" :autocomplete="registro ? 'new-password' : 'current-password'"
+          required minlength="8" maxlength="128">
+      </label>
+    </fieldset>
+    <p v-if="error" role="alert" class="error">{{ error }}</p>
+    <button :disabled="ocupado">{{ ocupado ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}</button>
+    <button class="text-button" type="button" :disabled="ocupado" @click="registro = !registro; error = ''; clave = ''">
+      {{ registro ? 'Ya tengo una cuenta' : 'Crear una cuenta nueva' }}
+    </button>
+  </form>
+</template>

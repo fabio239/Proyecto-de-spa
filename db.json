@@ -1,0 +1,58 @@
+{
+  "servicios": [
+    {
+      "id": "masaje",
+      "nombre": "Masaje relajante",
+      "descripcion": "Una sesión tranquila con maniobras suaves y ritmo pausado.",
+      "duracion": 50,
+      "precio": 220
+    },
+    {
+      "id": "sauna",
+      "nombre": "Circuito de sauna",
+      "descripcion": "Una pausa entre sauna seco y vapor.",
+      "duracion": 30,
+      "precio": 100
+    },
+    {
+      "id": "piscina",
+      "nombre": "Piscina climatizada",
+      "descripcion": "Un espacio cubierto para nadar y descansar.",
+      "duracion": 60,
+      "precio": 130
+    }
+  ],
+  "solicitudes": [
+    {
+      "servicioId": "sauna",
+      "fecha": "2026-12-26",
+      "hora": "15:00",
+      "id": "QZMWWFy_tuc",
+      "estado": "cancelada"
+    },
+    {
+      "servicioId": "sauna",
+      "fecha": "2026-12-27",
+      "hora": "17:00",
+      "referencia": "dfe0fc0f-9f76-41d4-9eee-65eb01fbbb84",
+      "estado": "cancelada",
+      "id": "P9oPifuDiac"
+    },
+    {
+      "servicioId": "masaje",
+      "fecha": "2026-12-11",
+      "hora": "10:00",
+      "referencia": "a771a0d2-2f4d-46d0-8049-5b2e4200bedb",
+      "estado": "cancelada",
+      "id": "z_wCFoUvv0U"
+    },
+    {
+      "servicioId": "masaje",
+      "fecha": "2026-12-11",
+      "hora": "15:00",
+      "referencia": "47dc9848-bd47-412a-b325-0e9ccc3e58d7",
+      "estado": "cancelada",
+      "id": "ibjLBnVMbSY"
+    }
+  ]
+}

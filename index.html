@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demostración académica de un catálogo de bienestar y solicitudes de cita en La Paz.">
+  <title>Bienestar en Calacoto</title>
+</head>
+<body>
+  <div id="app">
+    <p id="inicio-estado" role="status">Cargando Bienestar en Calacoto…</p>
+    <noscript>Activa JavaScript para usar la aplicación.</noscript>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('inicio-estado').textContent =
+        'No abras index.html directamente. Ejecuta Iniciar-Spa.cmd en la carpeta del proyecto y visita http://127.0.0.1:5173/.'
+    }
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

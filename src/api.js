@@ -1,0 +1,50 @@
+import axios from 'axios'
+import { demoApi } from './demoApi'
+
+export const esDemoWeb = import.meta.env.VITE_DEMO_WEB === 'true'
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || '/api', timeout: 8000,
+  ...(esDemoWeb && { adapter: demoApi })
+})
+export const obtenerServicios = async () => (await api.get('/servicios')).data
+export const obtenerAgenda = async () => (await api.get('/agenda')).data
+export const obtenerHoras = async (servicioId, fecha, signal) => (
+  await api.get('/disponibilidad', { params: { servicioId, fecha }, signal })
+).data.horas
+export const enviarSolicitud = async (solicitud, token) => (
+  await api.post('/solicitudes', solicitud, { headers: { Authorization: 'Bearer ' + token } })
+).data
+export const accederCliente = async (datos, registro) => (
+  await api.post(registro ? '/clientes' : '/clientes/sesion', datos)
+).data
+export const consultarSolicitud = async (folio, token) => (
+  await api.get('/solicitudes/' + encodeURIComponent(folio), {
+    headers: token ? { Authorization: 'Bearer ' + token } : {}
+  })
+).data
+export const cancelarSolicitud = async folio => (await api.delete('/solicitudes/' + encodeURIComponent(folio))).data
+const cabecerasChat = ({ cliente, invitado }) => cliente
+  ? { Authorization: 'Bearer ' + cliente }
+  : { 'X-Guest-Token': invitado }
+export const cargarConsultas = async acceso => (await api.get('/asistente', {
+  headers: cabecerasChat(acceso)
+})).data
+export const enviarConsulta = async (pregunta, acceso) => (await api.post('/asistente', { pregunta }, {
+  headers: cabecerasChat(acceso), timeout: 60000
+})).data
+const adminHeaders = clave => ({ headers: { Authorization: 'Bearer ' + clave } })
+export const listarCitasAdmin = async clave => (await api.get('/admin/citas', adminHeaders(clave))).data
+export const cancelarCitaAdmin = async (folio, clave) => (
+  await api.post('/admin/citas/' + encodeURIComponent(folio) + '/cancelar', null, adminHeaders(clave))
+).data
+export const eliminarCitaAdmin = async (folio, clave) => (
+  await api.delete('/admin/citas/' + encodeURIComponent(folio) + '/eliminar', adminHeaders(clave))
+).data
+export const editarCitaAdmin = async (folio, datos, clave) => (
+  await api.patch('/admin/citas/' + encodeURIComponent(folio), datos, adminHeaders(clave))
+).data
+export const crearCuentaAdmin = async (datos, clave) => (
+  await api.post('/admin/cuentas', datos, adminHeaders(clave))
+).data
+export const ingresarAdmin = async datos => (await api.post('/admin/sesion', datos)).data
+export const cerrarSesionAdmin = async clave => api.delete('/admin/sesion', adminHeaders(clave))

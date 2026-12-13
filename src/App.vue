@@ -11,9 +11,18 @@ import { esDemoWeb } from './api'
     <p v-if="esDemoWeb" class="demo-aviso">Demostración académica · Las citas y el chat de prueba se guardan solo en este navegador.</p>
     <RouterView />
   </main>
-  <footer>Prototipo académico no afiliado · La Paz, Bolivia · <a href="https://www.casa-grande-hotel.com/es/amenities/" target="_blank" rel="noopener noreferrer">Servicios oficiales del hotel</a> · <RouterLink to="/admin">Administración</RouterLink></footer>
+  <footer>
+    Prototipo académico no afiliado · La Paz, Bolivia · <a href="https://www.casa-grande-hotel.com/es/amenities/" target="_blank" rel="noopener noreferrer">Servicios oficiales del hotel</a> · <RouterLink to="/admin">Administración</RouterLink>
+    <details v-if="esDemoWeb" class="alcance-entrega">
+      <summary>Alcance de la entrega académica</summary>
+      <p><strong>Wireframes:</strong> están en el informe y cuentan con una versión SVG editable para importar en Figma. No se exportaron desde Figma.</p>
+      <p><strong>API:</strong> la web publicada usa Axios con una API simulada en el navegador. La API REST con SQL Server se ejecuta en local y no está alojada públicamente.</p>
+    </details>
+  </footer>
 </template>
 
 <style scoped>
 .demo-aviso { margin: 0; padding: .6rem 1rem; text-align: center; background: #eef3e9; font-size: .9rem; }
+.alcance-entrega { max-width: 42rem; margin: .75rem auto 0; }
+.alcance-entrega summary { cursor: pointer; }
 </style>

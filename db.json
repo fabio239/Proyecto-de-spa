@@ -10,7 +10,7 @@
     {
       "id": "sauna",
       "nombre": "Circuito de sauna",
-      "descripcion": "Una pausa entre sauna seco y vapor.",
+      "descripcion": "El circuito alterna dos ambientes: calor seco, sin vapor, y calor húmedo, con vapor.",
       "duracion": 30,
       "precio": 100
     },

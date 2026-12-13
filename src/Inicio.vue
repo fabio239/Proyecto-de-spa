@@ -28,7 +28,7 @@ const foto = import.meta.env.BASE_URL + 'spa-ambiental.jpg'
     </div>
     <div class="grid">
       <RouterLink class="card experience" :to="{ path: '/cita', query: { servicio: 'masaje' } }"><strong>Masaje relajante</strong><span>Movimientos suaves y un ritmo pausado.</span></RouterLink>
-      <RouterLink class="card experience" :to="{ path: '/cita', query: { servicio: 'sauna' } }"><strong>Circuito de sauna</strong><span>Una pausa entre calor seco y vapor.</span></RouterLink>
+      <RouterLink class="card experience" :to="{ path: '/cita', query: { servicio: 'sauna' } }"><strong>Circuito de sauna</strong><span>El circuito alterna dos ambientes: calor seco, sin vapor, y calor húmedo, con vapor.</span></RouterLink>
       <RouterLink class="card experience" :to="{ path: '/cita', query: { servicio: 'piscina' } }"><strong>Piscina climatizada</strong><span>Un espacio cubierto para nadar y descansar.</span></RouterLink>
     </div>
   </section>

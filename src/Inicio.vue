@@ -33,6 +33,7 @@ function alternarExperiencia(id) {
     </div>
     <div class="grid">
       <article v-for="experiencia in experiencias" :key="experiencia.id" class="card experience"
+        :class="{ 'experience-sauna': experiencia.id === 'sauna' }"
         :data-abierta="experienciaAbierta === experiencia.id">
         <div class="experience-photo">
           <img :src="experiencia.imagen" :alt="experiencia.alt" width="768" height="512" loading="lazy" decoding="async">
@@ -112,7 +113,7 @@ function alternarExperiencia(id) {
 .experience[data-abierta="true"] { border-color: #7b9075; box-shadow: 0 .65rem 1.45rem #20362e18; }
 .experience-photo { overflow: hidden; border-radius: 1rem 1rem 0 0; }
 .experience img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; transition: transform 580ms cubic-bezier(.22, .75, .22, 1); }
-.experience[data-abierta="true"] img { transform: scale(1.1); }
+.experience:not(.experience-sauna)[data-abierta="true"] img { transform: scale(1.1); }
 .experience-copy { display: flex; flex: 1; flex-direction: column; gap: .6rem; padding: 1.25rem; }
 .experience h3 { margin: 0; font: 1.5rem Georgia, serif; }
 .experience p { margin: 0; color: #43594c; }

@@ -7,6 +7,7 @@ const reproduciendo = ref(false)
 const punteroDentro = ref(false)
 const paginaOculta = ref(false)
 const rotando = computed(() => reproduciendo.value && !punteroDentro.value && !paginaOculta.value)
+const fotoActual = computed(() => experiencias[indice.value])
 let preferenciaMovimiento
 let inicioGesto
 
@@ -71,11 +72,13 @@ watch(rotando, (activo, _, onCleanup) => {
     @pointerenter="punteroDentro = $event.pointerType === 'mouse'"
     @pointerleave="punteroDentro = false"
     @focusin="pausarAlEnfocar" @keydown.left.prevent="avanzar(-1)" @keydown.right.prevent="avanzar(1)">
-    <div class="galeria-fotos" @touchstart.passive="iniciarGesto" @touchend.passive="terminarGesto"
+    <div class="galeria-fotos" :class="{ 'galeria-enmarcada': fotoActual.id === 'sauna' }"
+      :style="{ '--foto-galeria': `url('${fotoActual.imagen}')` }"
+      @touchstart.passive="iniciarGesto" @touchend.passive="terminarGesto"
       @touchcancel="inicioGesto = undefined">
       <img v-for="(foto, posicion) in experiencias" :key="foto.id"
         :src="foto.imagen" :alt="foto.alt" :aria-hidden="posicion !== indice"
-        :class="{ activa: posicion === indice }" :fetchpriority="posicion === 0 ? 'high' : 'low'"
+        :class="{ activa: posicion === indice, 'foto-completa': foto.id === 'sauna' }" :fetchpriority="posicion === 0 ? 'high' : 'low'"
         width="768" height="512" decoding="async">
     </div>
     <p class="galeria-credito">Imágenes ilustrativas</p>
@@ -111,6 +114,14 @@ watch(rotando, (activo, _, onCleanup) => {
   color: #fffbed;
 }
 .galeria-fotos { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; }
+.galeria-enmarcada::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#25190f50, #25190f80), var(--foto-galeria) center / cover;
+  filter: blur(14px);
+  transform: scale(1.12);
+  content: "";
+}
 .galeria-fotos img {
   position: absolute;
   display: block;
@@ -121,6 +132,7 @@ watch(rotando, (activo, _, onCleanup) => {
   transition: opacity 680ms ease;
 }
 .galeria-fotos img.activa { opacity: 1; }
+.galeria-fotos .foto-completa { object-fit: contain; }
 .galeria-credito {
   position: absolute;
   top: .85rem;

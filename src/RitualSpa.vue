@@ -2,24 +2,69 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 const fotos = import.meta.env.BASE_URL
-const tramo = ref(null)
-const panel = ref(null)
+const guia = ref(null)
+const base = ref(null)
 const animar = ref(false)
+const fase = ref('recorrido')
 const piedras = [
-  { archivo: 'base', ancho: 655, alto: 319 },
   { archivo: 'media', ancho: 480, alto: 268 },
   { archivo: 'superior', ancho: 342, alto: 244 }
 ]
 let preferencia
 let cuadro
+let inicioCaida
+let partida
+const duracionCaida = 430
 
-function actualizar() {
+function colocarPiedra(x, y, escala = 1, giro = 0) {
+  const izquierda = x - guia.value.offsetWidth / 2
+  const arriba = y - guia.value.offsetHeight / 2
+  guia.value.style.transform = `translate3d(${izquierda}px, ${arriba}px, 0) rotate(${giro}deg) scale(${escala})`
+  guia.value.style.visibility = 'visible'
+}
+
+function actualizar(ahora) {
   cuadro = undefined
-  if (!animar.value) return
-  const inicio = parseFloat(getComputedStyle(panel.value).top)
-  const recorrido = tramo.value.offsetHeight - panel.value.offsetHeight
-  const avance = Math.min(1, Math.max(0, (inicio - tramo.value.getBoundingClientRect().top) / recorrido))
-  tramo.value.style.setProperty('--avance', avance)
+  if (!animar.value || !base.value || !guia.value) return
+  const objetivo = base.value.getBoundingClientRect()
+  const alto = window.innerHeight
+  const xFinal = objetivo.left + objetivo.width / 2
+  const yFinal = objetivo.top + objetivo.height / 2
+
+  if (objetivo.bottom < 0) {
+    fase.value = 'completo'
+    return
+  }
+  if (objetivo.top > alto) fase.value = 'recorrido'
+
+  if (fase.value === 'recorrido') {
+    const llegada = Math.min(1, Math.max(0, (alto - objetivo.bottom) / (alto * .26)))
+    const xLateral = document.documentElement.clientWidth - guia.value.offsetWidth / 2 - 14
+    const yLateral = alto * .26 + Math.min(alto * .15, window.scrollY * .095)
+    const x = xLateral + (xFinal - xLateral) * llegada
+    const y = yLateral + (Math.max(20, yFinal - Math.min(180, alto * .23)) - yLateral) * llegada
+    const giro = -12 + llegada * 9 + Math.sin(window.scrollY / 180) * (1 - llegada) * 8
+    colocarPiedra(x, y, 1, giro)
+
+    if (objetivo.bottom > alto * .74) return
+    partida = { x, y, giro }
+    inicioCaida = ahora
+    fase.value = 'caida'
+  }
+
+  if (fase.value === 'caida') {
+    const avance = Math.min(1, (ahora - inicioCaida) / duracionCaida)
+    const gravedad = avance * avance
+    const escalaFinal = objetivo.width / guia.value.offsetWidth
+    colocarPiedra(
+      partida.x + (xFinal - partida.x) * avance,
+      partida.y + (yFinal - partida.y) * gravedad,
+      1 + (escalaFinal - 1) * avance,
+      partida.giro * (1 - avance)
+    )
+    if (avance === 1) fase.value = 'apilando'
+    else programarActualizacion()
+  }
 }
 
 function programarActualizacion() {
@@ -28,11 +73,12 @@ function programarActualizacion() {
 
 function sincronizarPreferencia() {
   animar.value = preferencia.matches
+  fase.value = 'recorrido'
   programarActualizacion()
 }
 
 onMounted(() => {
-  preferencia = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 31rem)')
+  preferencia = window.matchMedia('(prefers-reduced-motion: no-preference)')
   sincronizarPreferencia()
   preferencia.addEventListener('change', sincronizarPreferencia)
   window.addEventListener('scroll', programarActualizacion, { passive: true })
@@ -48,16 +94,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section ref="tramo" class="ritual" :class="{ 'ritual-animado': animar }" aria-labelledby="titulo-ritual">
-    <div ref="panel" class="ritual-panel">
+  <section class="ritual" :data-fase="fase" aria-labelledby="titulo-ritual">
+    <div class="ritual-panel">
       <div class="ritual-copy">
         <h2 id="titulo-ritual">Una pausa,<br><em>a tu ritmo.</em></h2>
         <p>Una sesión de masaje, el contraste del sauna seco y el vapor o un momento junto al agua. En la demo puedes elegir y solicitar cada experiencia por separado.</p>
-        <p v-if="animar" class="ritual-indicacion"><span aria-hidden="true">↓</span> Baja para ver caer las piedras</p>
       </div>
       <div class="ritual-escena" role="img" aria-label="Piedras de masaje apiladas sobre toallas, con hojas al costado">
         <img class="capa toallas" :src="fotos + 'ritual-toallas.png'" alt="" width="512" height="384" loading="lazy" decoding="async">
         <template v-if="animar">
+          <img ref="base" class="capa piedra piedra-base" :src="fotos + 'ritual-piedra-base.png'"
+            alt="" width="655" height="319" decoding="async">
           <img v-for="piedra in piedras" :key="piedra.archivo" class="capa piedra" :class="'piedra-' + piedra.archivo"
             :src="fotos + 'ritual-piedra-' + piedra.archivo + '.png'" :width="piedra.ancho" :height="piedra.alto"
             alt="" loading="lazy" decoding="async">
@@ -66,12 +113,15 @@ onUnmounted(() => {
         <img class="capa hojas" :src="fotos + 'ritual-hojas.png'" alt="" width="512" height="384" loading="lazy" decoding="async">
       </div>
     </div>
+    <Teleport to="body">
+      <img v-if="animar" v-show="fase === 'recorrido' || fase === 'caida'" ref="guia" class="piedra-guia"
+        :src="fotos + 'ritual-piedra-base.png'" width="655" height="319" alt="" aria-hidden="true" decoding="async">
+    </Teleport>
   </section>
 </template>
 
 <style scoped>
-.ritual { margin-bottom: clamp(2rem, 5vw, 4rem); --avance: 0; }
-.ritual-animado::after { display: block; height: clamp(21rem, 67svh, 35rem); content: ""; }
+.ritual { margin-bottom: clamp(2rem, 5vw, 4rem); }
 .ritual-panel {
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
@@ -81,20 +131,10 @@ onUnmounted(() => {
   background: #19352c;
   color: #fffbef;
 }
-.ritual-animado .ritual-panel { position: sticky; top: clamp(.75rem, 6svh, 3.5rem); }
 .ritual-copy { padding: clamp(1.6rem, 5vw, 4rem); }
 .ritual h2 { margin: 0; font-size: clamp(2.65rem, 5.8vw, 5.2rem); line-height: .97; letter-spacing: -.055em; }
 .ritual h2 em { color: #e3e3bd; font-weight: inherit; }
 .ritual p { max-width: 33ch; margin: 1.1rem 0 0; color: #e8eadd; }
-.ritual .ritual-indicacion {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  margin-top: .85rem;
-  color: #eee4ba;
-  font-size: .85rem;
-  opacity: clamp(0, calc(1 - var(--avance) * 4), 1);
-}
 .ritual-escena {
   position: relative;
   align-self: stretch;
@@ -115,14 +155,32 @@ onUnmounted(() => {
 .toallas { bottom: 9%; left: 15%; width: 64%; }
 .piedras { bottom: 41%; left: 34%; width: 36%; }
 .hojas { bottom: 10%; right: 7%; width: 44%; }
-.piedra {
-  --fase: clamp(0, calc((var(--avance) - var(--inicio)) * 3.7), 1);
-  opacity: min(1, calc(var(--fase) * 9));
-  transform: translateY(calc((var(--fase) * var(--fase) - 1) * clamp(10rem, 29vw, 19rem)));
+.piedra { opacity: 0; }
+.piedra-base { bottom: 38%; left: 29%; width: 44%; }
+.piedra-media { bottom: 49%; left: 33%; width: 36%; }
+.piedra-superior { bottom: 60%; left: 38%; width: 26%; }
+.ritual[data-fase="apilando"] .piedra-base,
+.ritual[data-fase="completo"] .piedra { opacity: 1; }
+.ritual[data-fase="apilando"] .piedra-media,
+.ritual[data-fase="apilando"] .piedra-superior { animation: aterrizar .4s cubic-bezier(.55, .12, .85, .6) both; }
+.ritual[data-fase="apilando"] .piedra-superior { animation-delay: .24s; }
+.piedra-guia {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  width: clamp(2.85rem, 6.5vw, 5.7rem);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 .35rem .4rem #14241b55);
 }
-.piedra-base { --inicio: 0; bottom: 38%; left: 29%; width: 44%; }
-.piedra-media { --inicio: .31; bottom: 49%; left: 33%; width: 36%; }
-.piedra-superior { --inicio: .62; bottom: 60%; left: 38%; width: 26%; }
+@keyframes aterrizar {
+  0% { opacity: 0; transform: translateY(-160%) rotate(-12deg); }
+  18% { opacity: 1; }
+  87% { transform: translateY(.1rem) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
 
 @media (max-width: 48rem) {
   .ritual-panel { grid-template-columns: 1fr; }

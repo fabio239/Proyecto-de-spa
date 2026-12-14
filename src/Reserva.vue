@@ -104,8 +104,10 @@ async function reservar() {
     </div>
     <div v-else-if="!clienteActual" class="confirmation">
       <p v-if="aviso" role="alert">{{ aviso }}</p>
-      <button v-if="esDemoWeb" type="button" @click="clienteActual = demoCliente">Continuar como cliente de prueba</button>
-      <CuentaCliente v-else />
+      <CuentaCliente />
+      <p v-if="esDemoWeb">
+        <button class="outline-button" type="button" @click="clienteActual = demoCliente">Continuar como cliente de prueba</button>
+      </p>
     </div>
     <div v-else class="booking-layout">
       <form @submit.prevent="reservar">

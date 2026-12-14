@@ -1,5 +1,7 @@
 <script setup>
 import { esDemoWeb } from './api'
+import { demoCliente } from './demoApi'
+import { clienteActual } from './sesionCliente'
 </script>
 
 <template>
@@ -9,11 +11,12 @@ import { esDemoWeb } from './api'
       <RouterLink to="/" exact-active-class="active">Inicio</RouterLink>
       <RouterLink to="/servicios">Servicios</RouterLink>
       <RouterLink to="/asistente">Asistente IA</RouterLink>
+      <RouterLink to="/cuenta">{{ clienteActual && clienteActual !== demoCliente ? 'Mi cuenta' : 'Registrarse' }}</RouterLink>
       <RouterLink class="nav-cita" to="/cita">Solicitar cita <span aria-hidden="true">↗</span></RouterLink>
     </div>
   </nav></header>
   <main id="contenido">
-    <p v-if="esDemoWeb" class="demo-aviso">Demostración académica · Las citas y el chat de prueba se guardan solo en este navegador.</p>
+    <p v-if="esDemoWeb" class="demo-aviso">Demostración académica · Las cuentas, citas y consultas de prueba se guardan solo en este navegador.</p>
     <RouterView />
   </main>
   <footer>

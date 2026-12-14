@@ -3,6 +3,8 @@ import { respuestaDelCatalogo } from '../shared/respuestaCatalogo.js'
 
 export const demoCliente = { nombre: 'Cliente de prueba', token: 'demo-cliente' }
 export const demoAdmin = 'demo-admin'
+const datosClienteDePrueba = { id: demoCliente.token, nombre: demoCliente.nombre, correo: 'cliente@example.test' }
+const sesionesCliente = new Map()
 const horas = ['10:00', '12:00', '15:00', '17:00']
 const zonaHoraria = 'America/La_Paz'
 const agenda = () => {
@@ -10,6 +12,15 @@ const agenda = () => {
   const fin = new Date(fechaMinima + 'T00:00:00Z')
   fin.setUTCDate(fin.getUTCDate() + 30)
   return { fechaMinima, fechaMaxima: fin.toISOString().slice(0, 10), zonaHoraria }
+}
+
+async function derivarClave(clave, sal) {
+  const codificador = new TextEncoder()
+  const material = await crypto.subtle.importKey('raw', codificador.encode(clave), 'PBKDF2', false, ['deriveBits'])
+  const hash = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', hash: 'SHA-256', salt: codificador.encode(sal), iterations: 600_000
+  }, material, 256)
+  return btoa(String.fromCharCode(...new Uint8Array(hash)))
 }
 
 export async function demoApi(config) {
@@ -23,13 +34,42 @@ export async function demoApi(config) {
   const guardar = (clave, datos) => localStorage.setItem('bienestar-demo-' + clave, JSON.stringify(datos))
   if (url === '/servicios') return responder(servicios)
   if (url === '/agenda') return responder(agenda())
+  if (method === 'post' && (url === '/clientes' || url === '/clientes/sesion')) {
+    const registro = url === '/clientes'
+    const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : ''
+    const correo = typeof datos.correo === 'string' ? datos.correo.trim().toLowerCase() : ''
+    const { clave } = datos
+    if (correo.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) ||
+        typeof clave !== 'string' || clave.length < 8 || clave.length > 128 ||
+        (registro && (nombre.length < 2 || nombre.length > 100))) {
+      return error(422, 'Revisa tus datos. La contraseña debe tener entre 8 y 128 caracteres.')
+    }
+    let cliente = leer('clientes').find(item => item.correo === correo)
+    if (registro) {
+      if (cliente) return error(409, 'Ese correo ya está registrado. Inicia sesión.')
+      const sal = crypto.randomUUID()
+      const hash = await derivarClave(clave, sal)
+      const clientes = leer('clientes')
+      if (clientes.some(item => item.correo === correo)) return error(409, 'Ese correo ya está registrado. Inicia sesión.')
+      cliente = { id: crypto.randomUUID(), nombre, correo, sal, hash }
+      guardar('clientes', [...clientes, cliente])
+    } else if (!cliente || await derivarClave(clave, cliente.sal) !== cliente.hash) {
+      return error(401, 'Correo o contraseña incorrectos.')
+    }
+    const token = crypto.randomUUID()
+    sesionesCliente.set(token, { id: cliente.id, nombre: cliente.nombre, correo: cliente.correo })
+    return responder({ id: cliente.id, nombre: cliente.nombre, token }, registro ? 201 : 200)
+  }
+  const autorizacion = config.headers.get('Authorization')
+  const cliente = sesionesCliente.get(autorizacion?.replace(/^Bearer /, ''))
   if (url === '/asistente') {
-    const consultas = leer('chat')
+    const historial = cliente ? 'chat-' + cliente.id : 'chat'
+    const consultas = leer(historial)
     if (method === 'get') return responder(consultas)
     const pregunta = datos.pregunta?.trim()
     if (!pregunta || pregunta.length > 800) return error(422, 'Escribe una consulta de hasta 800 caracteres.')
     const turno = { id: crypto.randomUUID(), pregunta, respuesta: respuestaDelCatalogo(pregunta, consultas, servicios), estado: 'respondida' }
-    guardar('chat', [...consultas, turno].slice(-50))
+    guardar(historial, [...consultas, turno].slice(-50))
     return responder(turno, 201)
   }
   const citas = leer('citas')
@@ -43,17 +83,23 @@ export async function demoApi(config) {
   }
   if (url === '/disponibilidad') return responder({ horas: libres(params) })
   if (url === '/solicitudes' && method === 'post') {
-    const previa = citas.find(cita => cita.referencia === datos.referencia)
-    if (previa) return responder(previa)
+    const solicitante = cliente ?? (autorizacion === 'Bearer ' + demoCliente.token ? datosClienteDePrueba : null)
+    if (!solicitante) return error(401, 'Inicia sesión para solicitar una cita.')
+    const previa = citas.find(cita => cita.referencia === datos.referencia &&
+      (cita.cliente?.id ?? datosClienteDePrueba.id) === solicitante.id)
+    if (previa) {
+      const { cliente, ...cita } = previa
+      return responder(cita)
+    }
     if (!libres(datos).includes(datos.hora)) return error(409, 'Ese horario ya no está disponible.')
     const nueva = { ...datos, id: crypto.randomUUID(), estado: 'simulada',
       servicio: servicios.find(servicio => servicio.id === datos.servicioId).nombre }
-    guardar('citas', [...citas, nueva])
+    guardar('citas', [...citas, { ...nueva, cliente: solicitante }])
     return responder(nueva, 201)
   }
-  const sesionAdmin = config.headers.get('Authorization') === 'Bearer ' + demoAdmin
+  const sesionAdmin = autorizacion === 'Bearer ' + demoAdmin
   if (url === '/admin/citas' && sesionAdmin) return responder(citas.map(cita => ({
-    ...cita, cliente: { nombre: demoCliente.nombre, correo: 'cliente@example.test' }
+    ...cita, cliente: cita.cliente ?? datosClienteDePrueba
   })))
   if (url === '/admin/sesion' && method === 'delete') return responder({ cerrado: true })
   const admin = url.match(/^\/admin\/citas\/([^/]+)(?:\/(cancelar|eliminar))?$/)
@@ -74,5 +120,8 @@ export async function demoApi(config) {
     cita.estado = 'cancelada'
     guardar('citas', citas)
   }
-  return responder(cita)
+  if (admin) return responder(cita)
+  const { cliente: titular, ...citaPublica } = cita
+  if (cliente && cliente.id === titular?.id) citaPublica.nombreCliente = titular.nombre
+  return responder(citaPublica)
 }

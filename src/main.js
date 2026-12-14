@@ -7,6 +7,7 @@ import Reserva from './Reserva.vue'
 import ConsultarCita from './ConsultarCita.vue'
 import Administracion from './Administracion.vue'
 import Asistente from './Asistente.vue'
+import RegistroCliente from './RegistroCliente.vue'
 import './style.css'
 
 const router = createRouter({ history: createWebHashHistory(), routes: [
@@ -16,6 +17,7 @@ const router = createRouter({ history: createWebHashHistory(), routes: [
   { path: '/consultar', component: ConsultarCita },
   { path: '/admin', component: Administracion },
   { path: '/asistente', component: Asistente },
+  { path: '/cuenta', component: RegistroCliente },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ], scrollBehavior: () => ({ top: 0 }) })
 

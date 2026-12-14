@@ -1,8 +1,10 @@
-<script setup>import { ref } from 'vue'
+<script setup>
+import { ref } from 'vue'
 import Asistente from './Asistente.vue'
+import GaleriaSpa from './GaleriaSpa.vue'
+import RitualSpa from './RitualSpa.vue'
 import { experiencias } from './experiencias'
 
-const foto = import.meta.env.BASE_URL + 'spa-ambiental.jpg'
 const experienciaAbierta = ref(null)
 
 function alternarExperiencia(id) {
@@ -15,16 +17,13 @@ function alternarExperiencia(id) {
     <div class="hero-copy">
       <p class="eyebrow hero-location">CALACOTO, LA PAZ</p>
       <h1 id="titulo-inicio">El descanso<br>también es <em>bienestar.</em></h1>
-      <p>Masajes, sauna y piscina climatizada. Elige cómo quieres descansar y consulta los horarios de tu próxima visita simulada.</p>
+      <p>Masajes, sauna y piscina climatizada en Calacoto. Explora las experiencias y elige tu próxima visita simulada.</p>
       <div class="hero-actions">
         <RouterLink class="button" to="/servicios">Explorar servicios</RouterLink>
         <RouterLink class="secondary-link" to="/cita">Solicitar cita</RouterLink>
       </div>
     </div>
-    <figure class="hero-media">
-      <img :src="foto" alt="Sala de masaje con luz cálida y textiles claros" width="960" height="540" fetchpriority="high">
-      <figcaption>Imagen ambiental ilustrativa</figcaption>
-    </figure>
+    <GaleriaSpa />
   </section>
 
   <section class="home-experiences" aria-labelledby="titulo-experiencias">
@@ -61,6 +60,8 @@ function alternarExperiencia(id) {
     <p class="nota-fotos">Imágenes ilustrativas.</p>
   </section>
 
+  <RitualSpa />
+
   <section class="spa-info" aria-labelledby="titulo-spa">
     <div>
       <h2 id="titulo-spa">Bienestar en Calacoto</h2>
@@ -85,36 +86,27 @@ function alternarExperiencia(id) {
 <style scoped>
 .hero {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  min-height: 28rem;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  min-height: 29rem;
   margin-top: clamp(1rem, 3vw, 2rem);
   overflow: hidden;
-  border-radius: 1.2rem;
-  background: #19352c;
-  color: #fffbed;
+  border: 1px solid #ddd8c9;
+  border-radius: 1.5rem;
+  background: #fbf8ed;
+  color: #19352c;
+  box-shadow: 0 1.2rem 3.8rem #2537280d;
 }
-.hero-copy { align-self: center; padding: clamp(1.4rem, 5vw, 3.8rem); }
-.hero-copy > p:not(.eyebrow) { max-width: 30rem; color: #e9eedf; font-size: 1.06rem; }
-.hero h1 { font-size: clamp(2.5rem, 5.7vw, 5rem); letter-spacing: -.05em; }
-.hero h1 em { color: #e4e8bb; }
-.hero-location { display: flex; align-items: center; gap: .65rem; color: #e4e8bb; }
+.hero-copy { align-self: center; padding: clamp(1.55rem, 5vw, 4rem); }
+.hero-copy > p:not(.eyebrow) { max-width: 37ch; color: #435748; font-size: 1.05rem; }
+.hero h1 { margin: .45em 0 .32em; font-size: clamp(2.6rem, 5.4vw, 5rem); letter-spacing: -.065em; line-height: .98; }
+.hero h1 em { color: #647557; font-weight: inherit; }
+.hero-location { display: flex; align-items: center; gap: .65rem; color: #52664e; }
 .hero-location::before { content: ""; width: 1.6rem; height: 1px; background: currentColor; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.25rem; margin-top: 1.5rem; }
-.hero .button { background: #e9e9bd; color: #20362e; }
-.hero .button:hover { background: #f5f1d0; }
-.hero-media { position: relative; min-width: 0; min-height: 13rem; margin: 0; background: #776451; }
-.hero-media img { position: absolute; display: block; width: 100%; height: 100%; object-fit: cover; }
-.hero-media figcaption {
-  position: absolute;
-  right: .7rem;
-  bottom: .7rem;
-  padding: .25rem .55rem;
-  border-radius: .25rem;
-  background: #1b2822;
-  color: #fff;
-  font-size: .8rem;
-}
-.home-experiences { padding: clamp(2rem, 5vw, 3.5rem) 0; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.2rem; margin-top: 1.5rem; }
+.hero-actions .button { padding-inline: 1.15rem; border-radius: 999px; }
+.hero-actions .secondary-link { text-underline-offset: .32rem; }
+.home-experiences { padding: clamp(2.5rem, 5.5vw, 4.1rem) 0; }
+.experience-heading h2, .spa-info h2 { letter-spacing: -.035em; }
 .experience-heading, .home-manage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
 .experience { display: flex; flex-direction: column; padding: 0; border-radius: 1rem; transition: border-color 280ms ease, box-shadow 280ms ease; }
 .experience[data-abierta="true"] { border-color: #7b9075; box-shadow: 0 .65rem 1.45rem #20362e18; }
@@ -150,9 +142,8 @@ function alternarExperiencia(id) {
 @media (prefers-reduced-motion: reduce) {
   .experience, .experience img, .experience-detail { transition: none; }
 }
-@media (max-width: 46rem) {
-  .hero { grid-template-columns: 1fr; }
-  .hero-media { min-height: clamp(13rem, 58vw, 20rem); }
+@media (max-width: 48rem) {
+  .hero { grid-template-columns: 1fr; min-height: 0; }
   .spa-info { grid-template-columns: 1fr; }
   .spa-visita { padding: 1rem 0 0; border: 0; border-top: 1px solid #b9c4b4; }
 }

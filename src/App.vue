@@ -5,7 +5,12 @@ import { esDemoWeb } from './api'
 <template>
   <header><nav aria-label="Principal">
     <RouterLink to="/" class="brand">Calacoto <span>Bienestar</span></RouterLink>
-    <div class="links"><RouterLink to="/" exact-active-class="active">Inicio</RouterLink><RouterLink to="/servicios">Servicios</RouterLink><RouterLink to="/cita">Solicitar cita</RouterLink><RouterLink to="/asistente">Asistente IA</RouterLink></div>
+    <div class="links">
+      <RouterLink to="/" exact-active-class="active">Inicio</RouterLink>
+      <RouterLink to="/servicios">Servicios</RouterLink>
+      <RouterLink to="/asistente">Asistente IA</RouterLink>
+      <RouterLink class="nav-cita" to="/cita">Solicitar cita <span aria-hidden="true">↗</span></RouterLink>
+    </div>
   </nav></header>
   <main id="contenido">
     <p v-if="esDemoWeb" class="demo-aviso">Demostración académica · Las citas y el chat de prueba se guardan solo en este navegador.</p>
@@ -22,7 +27,7 @@ import { esDemoWeb } from './api'
 </template>
 
 <style scoped>
-.demo-aviso { margin: 0; padding: .6rem 1rem; text-align: center; background: #eef3e9; font-size: .9rem; }
+.demo-aviso { margin: .75rem 0 0; padding: .45rem .8rem; border-radius: .4rem; text-align: center; background: #e9ecdf; font-size: .82rem; }
 .alcance-entrega { max-width: 42rem; margin: .75rem auto 0; }
 .alcance-entrega summary { cursor: pointer; }
 </style>

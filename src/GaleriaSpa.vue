@@ -8,6 +8,9 @@ const punteroDentro = ref(false)
 const paginaOculta = ref(false)
 const rotando = computed(() => reproduciendo.value && !punteroDentro.value && !paginaOculta.value)
 const fotoActual = computed(() => experiencias[indice.value])
+const fondoSauna = computed(() => fotoActual.value.id === 'sauna'
+  ? { '--foto-galeria': `url('${new URL(fotoActual.value.imagen, document.baseURI).href}')` }
+  : null)
 let preferenciaMovimiento
 let inicioGesto
 
@@ -73,7 +76,7 @@ watch(rotando, (activo, _, onCleanup) => {
     @pointerleave="punteroDentro = false"
     @focusin="pausarAlEnfocar" @keydown.left.prevent="avanzar(-1)" @keydown.right.prevent="avanzar(1)">
     <div class="galeria-fotos" :class="{ 'galeria-enmarcada': fotoActual.id === 'sauna' }"
-      :style="{ '--foto-galeria': `url('${fotoActual.imagen}')` }"
+      :style="fondoSauna"
       @touchstart.passive="iniciarGesto" @touchend.passive="terminarGesto"
       @touchcancel="inicioGesto = undefined">
       <img v-for="(foto, posicion) in experiencias" :key="foto.id"

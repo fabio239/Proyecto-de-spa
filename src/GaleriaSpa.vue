@@ -2,29 +2,37 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { experiencias } from './experiencias'
 
-const indice = ref(0)
+const seleccion = ref({ indice: 0, direccion: 1 })
+const indice = computed(() => seleccion.value.indice)
 const reproduciendo = ref(false)
-const punteroDentro = ref(false)
+const punteroEnControles = ref(false)
+const focoDeTeclado = ref(false)
 const paginaOculta = ref(false)
-const rotando = computed(() => reproduciendo.value && !punteroDentro.value && !paginaOculta.value)
-const fotoActual = computed(() => experiencias[indice.value])
-const fondoSauna = computed(() => fotoActual.value.id === 'sauna'
-  ? { '--foto-galeria': `url('${new URL(fotoActual.value.imagen, document.baseURI).href}')` }
-  : null)
+const rotando = computed(() => reproduciendo.value && !punteroEnControles.value && !focoDeTeclado.value && !paginaOculta.value)
+const fotoSauna = experiencias.find(foto => foto.id === 'sauna')
+const fondoSauna = { '--foto-galeria': `url('${new URL(fotoSauna.imagen, document.baseURI).href}')` }
 let preferenciaMovimiento
 let inicioGesto
 
-function seleccionar(posicion) {
-  reproduciendo.value = false
-  indice.value = posicion
+function seleccionar(posicion, direccion = posicion >= indice.value ? 1 : -1) {
+  seleccion.value = { indice: posicion, direccion }
 }
 
 function avanzar(direccion) {
-  seleccionar((indice.value + direccion + experiencias.length) % experiencias.length)
+  seleccionar((indice.value + direccion + experiencias.length) % experiencias.length, direccion)
 }
 
 function pausarAlEnfocar(evento) {
-  if (evento.target.matches(':focus-visible')) reproduciendo.value = false
+  focoDeTeclado.value = evento.target.matches(':focus-visible')
+}
+
+function reanudarAlSalir(evento) {
+  if (!evento.currentTarget.contains(evento.relatedTarget)) focoDeTeclado.value = false
+}
+
+function alternarReproduccion() {
+  reproduciendo.value = !reproduciendo.value
+  if (reproduciendo.value) focoDeTeclado.value = false
 }
 
 function cambiarVisibilidad() {
@@ -61,33 +69,34 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', cambiarVisibilidad)
 })
 
-watch(rotando, (activo, _, onCleanup) => {
+watch([rotando, seleccion], ([activo], _, onCleanup) => {
   if (!activo) return
-  const temporizador = window.setInterval(() => {
-    indice.value = (indice.value + 1) % experiencias.length
-  }, 6000)
-  onCleanup(() => window.clearInterval(temporizador))
+  const temporizador = window.setTimeout(() => avanzar(1), 4200)
+  onCleanup(() => window.clearTimeout(temporizador))
 })
 </script>
 
 <template>
   <section class="galeria-spa" aria-label="Galería de fotos del spa" aria-roledescription="carrusel"
-    @pointerenter="punteroDentro = $event.pointerType === 'mouse'"
-    @pointerleave="punteroDentro = false"
-    @focusin="pausarAlEnfocar" @keydown.left.prevent="avanzar(-1)" @keydown.right.prevent="avanzar(1)">
-    <div class="galeria-fotos" :class="{ 'galeria-enmarcada': fotoActual.id === 'sauna' }"
-      :style="fondoSauna"
+    :data-rotando="rotando" @focusin="pausarAlEnfocar" @focusout="reanudarAlSalir"
+    @keydown.left.prevent="avanzar(-1)" @keydown.right.prevent="avanzar(1)">
+    <div class="galeria-fotos" :style="{ '--entrada': seleccion.direccion > 0 ? '7%' : '-7%' }"
       @touchstart.passive="iniciarGesto" @touchend.passive="terminarGesto"
       @touchcancel="inicioGesto = undefined">
-      <img v-for="(foto, posicion) in experiencias" :key="foto.id"
-        :src="foto.imagen" :alt="foto.alt" :aria-hidden="posicion !== indice"
-        :class="{ activa: posicion === indice, 'foto-completa': foto.id === 'sauna' }" :fetchpriority="posicion === 0 ? 'high' : 'low'"
-        width="768" height="512" decoding="async">
+      <div v-for="(foto, posicion) in experiencias" :key="foto.id" class="galeria-fotograma"
+        :class="{ activa: posicion === indice, 'galeria-enmarcada': foto.id === 'sauna' }"
+        :style="foto.id === 'sauna' ? fondoSauna : null">
+        <img :src="foto.imagen" :alt="foto.alt" :fetchpriority="posicion === 0 ? 'high' : 'low'"
+          :aria-hidden="posicion !== indice" :class="{ activa: posicion === indice, 'foto-completa': foto.id === 'sauna' }"
+          width="768" height="512" decoding="async">
+      </div>
     </div>
     <p class="galeria-credito">Imágenes ilustrativas</p>
-    <div class="galeria-controles">
+    <div class="galeria-controles"
+      @pointerenter="punteroEnControles = $event.pointerType === 'mouse'"
+      @pointerleave="punteroEnControles = false">
       <button class="galeria-control" type="button" :aria-label="reproduciendo ? 'Pausar galería' : 'Reproducir galería'"
-        @click="reproduciendo = !reproduciendo">
+        @click="alternarReproduccion">
         <span aria-hidden="true">{{ reproduciendo ? 'Ⅱ' : '▶' }}</span>
       </button>
       <div class="galeria-puntos" role="group" aria-label="Elegir una foto">
@@ -100,7 +109,7 @@ watch(rotando, (activo, _, onCleanup) => {
         <button class="galeria-control" type="button" aria-label="Foto siguiente" @click="avanzar(1)"><span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <span class="galeria-estado" :aria-live="reproduciendo ? 'off' : 'polite'" aria-atomic="true">
+    <span class="galeria-estado" :aria-live="rotando ? 'off' : 'polite'" aria-atomic="true">
       {{ experiencias[indice].alt }}
     </span>
   </section>
@@ -117,6 +126,17 @@ watch(rotando, (activo, _, onCleanup) => {
   color: #fffbed;
 }
 .galeria-fotos { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; }
+.galeria-fotograma {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 760ms ease;
+}
+.galeria-fotograma.activa {
+  opacity: 1;
+  animation: entrar-foto 840ms cubic-bezier(.22, .75, .22, 1) both;
+}
+.galeria-enmarcada.activa { animation-name: entrar-foto-enmarcada; }
 .galeria-enmarcada::before {
   position: absolute;
   inset: 0;
@@ -131,11 +151,22 @@ watch(rotando, (activo, _, onCleanup) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 680ms ease;
 }
-.galeria-fotos img.activa { opacity: 1; }
+.galeria-fotos img.activa:not(.foto-completa) { animation: respirar-foto 4.2s ease-out both; }
+.galeria-spa[data-rotando="false"] img.activa:not(.foto-completa) { animation-play-state: paused; }
 .galeria-fotos .foto-completa { object-fit: contain; }
+@keyframes entrar-foto {
+  from { transform: translateX(var(--entrada)); }
+  to { transform: translateX(0); }
+}
+@keyframes entrar-foto-enmarcada {
+  from { transform: scale(.965); }
+  to { transform: scale(1); }
+}
+@keyframes respirar-foto {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.09); }
+}
 .galeria-credito {
   position: absolute;
   top: .85rem;
@@ -206,6 +237,9 @@ watch(rotando, (activo, _, onCleanup) => {
   .galeria-spa { min-height: clamp(15rem, 58vw, 21rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .galeria-fotos img { transition: none; }
+  .galeria-fotograma, .galeria-fotograma.activa, .galeria-fotos img.activa:not(.foto-completa) {
+    transition: none;
+    animation: none;
+  }
 }
 </style>

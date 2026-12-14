@@ -131,13 +131,40 @@ function alternarExperiencia(id) {
 .spa-visita { padding-left: clamp(1rem, 3vw, 2rem); border-left: 1px solid #b9c4b4; }
 .home-manage { margin-bottom: 3.75rem; padding: 1.1rem clamp(1rem, 4vw, 2.5rem); border-radius: .8rem; background: #e7ecdd; }
 .home-manage p { margin: .4rem 0; }
+@keyframes revelar-portada {
+  from { opacity: .28; transform: translateY(1.4rem); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes entrar-experiencia {
-  from { opacity: .35; transform: translateY(1.25rem); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: .35; transform: translate(var(--entrada-x, 0), 1.8rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * { animation: revelar-portada 570ms cubic-bezier(.2, .7, .24, 1) both; }
+  .hero-copy > h1 { animation-delay: 85ms; }
+  .hero-copy > p:not(.eyebrow) { animation-delay: 170ms; }
+  .hero-copy > .hero-actions { animation-delay: 240ms; }
+  .hero-actions:focus-within { animation: none; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .experience:hover { border-color: #9ca88e; box-shadow: 0 .65rem 1.45rem #20362e18; }
+  .experience:not(.experience-sauna):hover:not([data-abierta="true"]) img { transform: scale(1.045); }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .experience { animation: entrar-experiencia linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+    .experience:focus-within { animation: none; }
+    .spa-info, .home-manage {
+      animation: entrar-experiencia linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+    .spa-info:focus-within, .home-manage:focus-within { animation: none; }
+  }
+  @media (min-width: 57rem) and (prefers-reduced-motion: no-preference) {
+    .experience:nth-child(1) { --entrada-x: -.85rem; }
+    .experience:nth-child(2) { animation-range: entry 6% entry 72%; }
+    .experience:nth-child(3) { --entrada-x: .85rem; animation-range: entry 12% entry 80%; }
   }
 }
 @media (prefers-reduced-motion: reduce) {

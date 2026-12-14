@@ -39,7 +39,7 @@ function actualizar(ahora) {
 
   if (fase.value === 'recorrido') {
     const llegada = Math.min(1, Math.max(0, (alto - objetivo.bottom) / (alto * .26)))
-    const xLateral = document.documentElement.clientWidth - guia.value.offsetWidth / 2 - 14
+    const xLateral = document.documentElement.clientWidth - guia.value.offsetWidth / 2 - 22 + Math.sin(window.scrollY / 200) * 8
     const yLateral = alto * .35 + Math.min(alto * .12, window.scrollY * .095)
     const x = xLateral + (xFinal - xLateral) * llegada
     const y = yLateral + (Math.max(20, yFinal - Math.min(180, alto * .23)) - yLateral) * llegada
@@ -47,9 +47,12 @@ function actualizar(ahora) {
     colocarPiedra(x, y, 1, giro)
 
     if (objetivo.bottom > alto * .74) return
-    partida = { x, y, giro }
+    const piedra = guia.value.getBoundingClientRect()
+    partida = { x: piedra.left + piedra.width / 2, y: piedra.top + piedra.height / 2, giro }
     inicioCaida = ahora
     fase.value = 'caida'
+    programarActualizacion()
+    return
   }
 
   if (fase.value === 'caida') {
@@ -115,6 +118,7 @@ onUnmounted(() => {
     </div>
     <Teleport to="body">
       <img v-if="animar" v-show="fase === 'recorrido' || fase === 'caida'" ref="guia" class="piedra-guia"
+        :class="{ 'piedra-flotante': fase === 'recorrido' }"
         :src="fotos + 'ritual-piedra-base.png'" width="655" height="319" alt="" aria-hidden="true" decoding="async">
     </Teleport>
   </section>
@@ -180,6 +184,23 @@ onUnmounted(() => {
   18% { opacity: 1; }
   87% { transform: translateY(.1rem) rotate(1deg); }
   100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .piedra-flotante { animation: flotar 3.8s ease-in-out both; }
+  .ritual[data-fase="apilando"] .hojas {
+    transform-origin: 17% 70%;
+    animation: balancear-hojas 880ms 200ms ease-in-out both;
+  }
+  @keyframes flotar {
+    0%, 100% { translate: 0 0; }
+    30% { translate: -.35rem -.65rem; }
+    65% { translate: .25rem .35rem; }
+  }
+  @keyframes balancear-hojas {
+    0%, 100% { rotate: 0deg; }
+    31% { rotate: -5deg; }
+    65% { rotate: 2deg; }
+  }
 }
 
 @media (max-width: 48rem) {

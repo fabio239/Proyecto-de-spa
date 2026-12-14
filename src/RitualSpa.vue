@@ -40,7 +40,7 @@ function actualizar(ahora) {
   if (fase.value === 'recorrido') {
     const llegada = Math.min(1, Math.max(0, (alto - objetivo.bottom) / (alto * .26)))
     const xLateral = document.documentElement.clientWidth - guia.value.offsetWidth / 2 - 14
-    const yLateral = alto * .26 + Math.min(alto * .15, window.scrollY * .095)
+    const yLateral = alto * .35 + Math.min(alto * .12, window.scrollY * .095)
     const x = xLateral + (xFinal - xLateral) * llegada
     const y = yLateral + (Math.max(20, yFinal - Math.min(180, alto * .23)) - yLateral) * llegada
     const giro = -12 + llegada * 9 + Math.sin(window.scrollY / 180) * (1 - llegada) * 8

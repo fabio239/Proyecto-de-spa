@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540">
+<rect width="980" height="540" fill="#f7f5ed"/>
+<rect x="20" y="18" width="290" height="482" rx="18" fill="none" stroke="#18342e" stroke-width="4"/>
+<text x="45" y="76" font-family="Arial" font-size="30" fill="#18342e">Inicio</text>
+<rect x="40" y="120" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="50" y="157" font-family="Arial" font-size="20" fill="#18342e">Menu y marca</text>
+<rect x="40" y="206" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="50" y="243" font-family="Arial" font-size="20" fill="#18342e">Presentacion</text>
+<rect x="40" y="292" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="50" y="329" font-family="Arial" font-size="20" fill="#18342e">Ver servicios</text>
+<rect x="40" y="378" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="50" y="415" font-family="Arial" font-size="20" fill="#18342e">Acceso a Lucia</text>
+<rect x="345" y="18" width="290" height="482" rx="18" fill="none" stroke="#18342e" stroke-width="4"/>
+<text x="370" y="76" font-family="Arial" font-size="30" fill="#18342e">Catalogo</text>
+<rect x="365" y="120" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="375" y="157" font-family="Arial" font-size="20" fill="#18342e">Menu y marca</text>
+<rect x="365" y="206" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="375" y="243" font-family="Arial" font-size="20" fill="#18342e">Tarjetas de servicios</text>
+<rect x="365" y="292" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="375" y="329" font-family="Arial" font-size="20" fill="#18342e">Precio y duracion</text>
+<rect x="365" y="378" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="375" y="415" font-family="Arial" font-size="20" fill="#18342e">Elegir servicio</text>
+<rect x="670" y="18" width="290" height="482" rx="18" fill="none" stroke="#18342e" stroke-width="4"/>
+<text x="695" y="76" font-family="Arial" font-size="30" fill="#18342e">Cita</text>
+<rect x="690" y="120" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="700" y="157" font-family="Arial" font-size="20" fill="#18342e">Menu y marca</text>
+<rect x="690" y="206" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="700" y="243" font-family="Arial" font-size="20" fill="#18342e">Servicio y fecha</text>
+<rect x="690" y="292" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="700" y="329" font-family="Arial" font-size="20" fill="#18342e">Horario disponible</text>
+<rect x="690" y="378" width="250" height="62" fill="#e2ede7" stroke="#366c59" stroke-width="2"/>
+<text x="700" y="415" font-family="Arial" font-size="20" fill="#18342e">Confirmar y ver folio</text>
+</svg>

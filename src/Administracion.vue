@@ -11,8 +11,9 @@ const pendiente = ref('')
 const ocupado = ref(false)
 const mensaje = ref('')
 const exito = ref('')
-const porClave = ref(false)
+const modoAcceso = ref('cuenta')
 const correo = ref('')
+const clavePrivada = ref('')
 const creando = ref(false)
 const nuevaCuenta = ref({ correo: '', clave: '' })
 const edicion = ref(null)
@@ -26,6 +27,7 @@ const canceladas = computed(() => citas.value.filter(cita => cita.estado === 'ca
 function salir() {
   clave.value = ''
   entrada.value = ''
+  clavePrivada.value = ''
   citas.value = []
   pendiente.value = ''
   filtro.value = 'todas'
@@ -34,6 +36,14 @@ function salir() {
   edicion.value = null
   creando.value = false
   nuevaCuenta.value = { correo: '', clave: '' }
+}
+
+function cambiarAcceso(modo) {
+  modoAcceso.value = modo
+  entrada.value = ''
+  clavePrivada.value = ''
+  mensaje.value = ''
+  exito.value = ''
 }
 
 async function ejecutar(accion) {
@@ -53,7 +63,7 @@ async function ejecutar(accion) {
 
 function cargar() {
   return ejecutar(async () => {
-    const acceso = clave.value || (porClave.value ? entrada.value.trim() :
+    const acceso = clave.value || (modoAcceso.value === 'clave' ? entrada.value.trim() :
       (await ingresarAdmin({ correo: correo.value, clave: entrada.value })).token)
     citas.value = await listarCitasAdmin(acceso)
     clave.value = acceso
@@ -106,10 +116,20 @@ function registrar() {
   })
 }
 
+function registrarConClave() {
+  return ejecutar(async () => {
+    const cuenta = await crearCuentaAdmin({ correo: correo.value, clave: entrada.value }, clavePrivada.value.trim())
+    cambiarAcceso('cuenta')
+    correo.value = cuenta.correo
+    exito.value = 'Cuenta administrativa creada. Ya puedes iniciar sesión con tu correo y contraseña.'
+  })
+}
+
 async function cerrar() {
   if (ocupado.value) return
   const acceso = clave.value
   salir()
+  modoAcceso.value = 'cuenta'
   correo.value = ''
   ocupado.value = true
   try {
@@ -137,21 +157,34 @@ async function cerrar() {
           <h1 id="titulo-acceso">Acceso privado</h1>
           <p>Ingresa con tu cuenta de administrador. Las cuentas de clientes no tienen acceso a este panel.</p>
         </div>
-        <form class="admin-acceso" @submit.prevent="cargar">
+        <form class="admin-acceso" @submit.prevent="modoAcceso === 'crear' ? registrarConClave() : cargar()">
           <fieldset :disabled="ocupado">
-            <legend>Iniciar sesión</legend>
-            <label v-if="!porClave">Correo de administrador
+            <legend>{{ modoAcceso === 'crear' ? 'Crear cuenta administrativa' : 'Iniciar sesión' }}</legend>
+            <p v-if="modoAcceso === 'crear'" class="admin-ayuda">
+              Necesitas la clave privada configurada en el servidor. No es la contraseña de una cuenta de cliente.
+            </p>
+            <label v-if="modoAcceso === 'crear'">Clave privada de administración
+              <input v-model="clavePrivada" type="password" autocomplete="off" required>
+            </label>
+            <label v-if="modoAcceso !== 'clave'">Correo de administrador
               <input v-model.trim="correo" type="email" autocomplete="username" required maxlength="254">
             </label>
-            <label>{{ porClave ? 'Clave de administración' : 'Contraseña' }}
-              <input v-model="entrada" type="password" autocomplete="current-password" required>
+            <label v-if="modoAcceso === 'crear'">Nueva contraseña
+              <input v-model="entrada" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+            </label>
+            <label v-else>{{ modoAcceso === 'clave' ? 'Clave de administración' : 'Contraseña' }}
+              <input v-model="entrada" type="password" :autocomplete="modoAcceso === 'clave' ? 'off' : 'current-password'" required>
             </label>
           </fieldset>
           <p v-if="mensaje" class="error admin-aviso" role="alert">{{ mensaje }}</p>
-          <button :disabled="ocupado">{{ ocupado ? 'Comprobando acceso…' : 'Ingresar' }}</button>
-          <button type="button" class="text-button" :disabled="ocupado"
-            @click="porClave = !porClave; entrada = ''; mensaje = ''">
-            {{ porClave ? 'Ingresar con una cuenta' : 'Ingresar con la clave de administración' }}
+          <p v-if="exito" class="admin-aviso" role="status">{{ exito }}</p>
+          <button :disabled="ocupado">{{ ocupado ? 'Comprobando acceso…' : modoAcceso === 'crear' ? 'Crear administrador' : 'Ingresar' }}</button>
+          <div v-if="modoAcceso === 'cuenta'" class="admin-opciones-acceso">
+            <button type="button" class="text-button" :disabled="ocupado" @click="cambiarAcceso('crear')">Crear cuenta con clave privada</button>
+            <button type="button" class="text-button" :disabled="ocupado" @click="cambiarAcceso('clave')">Ingresar con la clave de administración</button>
+          </div>
+          <button v-else type="button" class="text-button" :disabled="ocupado" @click="cambiarAcceso('cuenta')">
+            Volver al inicio de sesión
           </button>
         </form>
       </section>
@@ -274,6 +307,8 @@ async function cerrar() {
 .admin-login-intro p { max-width: 31ch; margin: 1rem 0 0; color: #e3ebdc; }
 .admin-acceso { margin: 0; padding: clamp(1.4rem, 5vw, 3.3rem); border: 0; border-radius: 0; background: transparent; }
 .admin-acceso button { min-height: 2.5rem; }
+.admin-ayuda { margin: 0; color: #465e52; font-size: .91rem; }
+.admin-opciones-acceso { display: grid; justify-items: center; }
 .admin-encabezado, .admin-barra, .admin-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
 .admin-encabezado, .admin-barra { justify-content: space-between; }
 .admin-encabezado h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 4rem); letter-spacing: -.045em; }

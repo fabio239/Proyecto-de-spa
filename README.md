@@ -21,7 +21,7 @@ En GitHub Pages el explorador usa el **simulador web**; esa publicación no aloj
 
 Con la aplicación y la API local iniciadas, abre directamente [http://localhost:5173/admin.html](http://localhost:5173/admin.html) (ajusta el puerto si Vite indica otro). El panel tiene su propia página: no hay un enlace desde la página pública y la demo de GitHub Pages no lo incluye.
 
-Puedes iniciar sesión con tu cuenta administrativa o elegir **Ingresar con la clave de administración** si ya tienes configurada la clave inicial. Solo un administrador autenticado puede crear nuevas cuentas de administración. Para ello usa **Crear administrador** e indica un correo y una contraseña de al menos 12 caracteres. Las cuentas de clientes no otorgan acceso administrativo.
+Para crear la primera cuenta, elige **Crear cuenta con clave privada** en el panel. Ingresa la clave administrativa configurada en el servidor (por `SPA_ADMIN_KEY` o el archivo local no versionado `.admin-key`), un correo y una contraseña de al menos 12 caracteres. Luego inicia sesión con el correo y la contraseña nuevos. Si ya tienes una sesión administrativa, usa **Crear administrador** desde el panel para registrar otra cuenta. También puedes seguir ingresando con la clave inicial. La API valida el permiso en ambos flujos; las cuentas de clientes no otorgan acceso administrativo.
 
 **Editar cita** cambia el servicio, la fecha o la hora en una cita activa sin cambiar su folio ni cliente. **Cancelar cita** conserva el folio y libera el horario. **Eliminar cita** borra la solicitud y su folio de forma permanente, tras confirmación.
 

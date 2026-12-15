@@ -5,6 +5,7 @@ import { parseArgs, promisify } from 'node:util'
 import { initialize, query, cita, origenCita } from './database/index.js'
 import { consultarAsistente, historialAsistente } from './database/asistente.js'
 import { accesoAdmin, cuentaAdmin, digest, editarCita, eliminarCita } from './database/admin.js'
+import { errorApi } from './shared/erroresApi.js'
 
 const { values } = parseArgs({ options: {
   host: { type: 'string', default: '127.0.0.1' },
@@ -28,10 +29,19 @@ const catalogo = () => query('SELECT id, nombre, descripcion, duracion, precio F
 const horarios = ['10:00', '12:00', '15:00', '17:00']
 const zonaHoraria = 'America/La_Paz'
 const formatoFecha = new Intl.DateTimeFormat('sv-SE', { timeZone: zonaHoraria })
-
 function reply(res, status, value) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
-  res.end(JSON.stringify(value))
+  if (status === 429) res.setHeader('Retry-After', '60')
+  const body = JSON.stringify(status < 400 ? value : {
+    ...value,
+    ...errorApi(status, value.mensaje, res.getHeader('X-Request-Id'))
+  })
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  })
+  res.end(body)
 }
 
 function agenda() {
@@ -131,9 +141,24 @@ async function guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId
 }
 
 createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost')
+  const solicitudId = randomUUID()
+  res.setHeader('X-Request-Id', solicitudId)
+  let url
+  try {
+    url = new URL(req.url, 'http://localhost')
+  } catch {
+    return reply(res, 400, { mensaje: 'La dirección de la solicitud no es válida.' })
+  }
   const { pathname } = url
-  const methods = { '/servicios': 'GET', '/agenda': 'GET', '/disponibilidad': 'GET', '/solicitudes': 'POST', '/clientes': 'POST', '/clientes/sesion': 'POST' }
+  const methods = {
+    '/salud': 'GET, HEAD',
+    '/servicios': 'GET',
+    '/agenda': 'GET',
+    '/disponibilidad': 'GET',
+    '/solicitudes': 'POST',
+    '/clientes': 'POST',
+    '/clientes/sesion': 'POST'
+  }
   const folio = pathname.match(/^\/solicitudes\/([A-Za-z0-9_-]{1,80})$/)?.[1]
   const [, adminFolio, adminAccion] = pathname.match(/^\/admin\/citas\/([A-Za-z0-9_-]{1,80})(?:\/(cancelar|eliminar))?$/) ?? []
   const listaAdmin = pathname === '/admin/citas'
@@ -150,6 +175,7 @@ createServer(async (req, res) => {
     return reply(res, 405, { mensaje: 'Método no permitido.' })
   }
   try {
+    if (pathname === '/salud') return reply(res, 200, { estado: 'operativo', alcance: 'http' })
     if (chat && req.method === 'GET') {
       const acceso = await accesoAsistente(req)
       if (!acceso) return reply(res, 401, { mensaje: 'No se pudo abrir la conversación.' })
@@ -195,17 +221,29 @@ createServer(async (req, res) => {
       }
       return reply(res, 200, { horas: await horasLibres(servicioId, fecha) })
     }
-    if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
+    if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return reply(res, 415, { mensaje: 'Envía la solicitud como JSON.' })
     }
-    let raw = ''
-    req.setEncoding('utf8')
-    for await (const chunk of req) {
-      raw += chunk
-      if (Buffer.byteLength(raw) > (chat ? 8192 : 4096)) return reply(res, 413, { mensaje: 'Solicitud demasiado grande.' })
+    const limite = chat ? 8192 : 4096
+    const chunks = []
+    let recibidos = 0
+    if (Number(req.headers['content-length']) <= limite || req.headers['content-length'] === undefined) {
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        recibidos += chunk.length
+        if (recibidos > limite) break
+        chunks.push(chunk)
+      }
+    } else {
+      recibidos = limite + 1
+    }
+    if (recibidos > limite) {
+      res.setHeader('Connection', 'close')
+      return reply(res, 413, { mensaje: 'Solicitud demasiado grande.' })
     }
     let datos
-    try { datos = JSON.parse(raw) } catch { return reply(res, 400, { mensaje: 'El JSON no es válido.' }) }
+    try { datos = JSON.parse(Buffer.concat(chunks, recibidos).toString('utf8')) } catch {
+      return reply(res, 400, { mensaje: 'El JSON no es válido.' })
+    }
     if (registroAdmin || sesionAdmin) return reply(res, ...(await cuentaAdmin(datos, registroAdmin)))
     if (adminFolio) {
       const { servicioId, fecha, hora } = datos ?? {}
@@ -230,8 +268,8 @@ createServer(async (req, res) => {
     }
     reply(res, ...(await guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId: sesion.clienteId })))
   } catch (error) {
-    console.error(error)
-    reply(res, 500, { mensaje: 'No se pudo completar la operación.' })
+    console.error(`[${solicitudId}] Error al procesar la solicitud:`, error)
+    if (!res.headersSent && !res.destroyed) reply(res, 500, { mensaje: 'No se pudo completar la operación.' })
   }
 }).listen(Number(values.port), values.host, () => {
   console.log('API Bienestar: http://' + values.host + ':' + values.port)

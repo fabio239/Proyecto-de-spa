@@ -1,0 +1,664 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API REST · Bienestar en Calacoto",
+    "version": "1.0.0",
+    "description": "API local del prototipo académico con SQL Server. Las citas son simuladas y no se envían al hotel. La demo publicada ejecuta un adaptador en el navegador y no expone este servidor. Cada respuesta incluye X-Request-Id y Cache-Control: no-store. Los errores JSON devuelven mensaje, codigo y solicitudId. Los métodos no admitidos devuelven 405 con Allow. Usa datos ficticios y consulta primero la agenda para obtener fechas válidas."
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:3001", "description": "Servidor REST local" }
+  ],
+  "tags": [
+    { "name": "Estado", "description": "Disponibilidad del proceso de la API." },
+    { "name": "Catálogo", "description": "Servicios, fechas habilitadas y horarios libres." },
+    { "name": "Clientes", "description": "Registro y autenticación de clientes." },
+    { "name": "Citas", "description": "Solicitudes simuladas y consulta por folio." },
+    { "name": "Asistente", "description": "Conversaciones con Lucía." },
+    { "name": "Administración", "description": "Cuentas y gestión de citas." }
+  ],
+  "paths": {
+    "/salud": {
+      "get": {
+        "tags": ["Estado"],
+        "operationId": "consultarSalud",
+        "summary": "Consultar el estado de la API",
+        "description": "Comprueba que el servidor REST responde; no crea registros ni consulta la base de datos.",
+        "responses": {
+          "200": {
+            "description": "La API está operativa.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/SolicitudId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Salud" } } }
+          }
+        }
+      },
+      "head": {
+        "tags": ["Estado"],
+        "operationId": "comprobarSalud",
+        "summary": "Comprobar conectividad HTTP",
+        "description": "Devuelve los encabezados de la comprobación de salud, sin enviar un cuerpo.",
+        "responses": {
+          "200": {
+            "description": "El servidor HTTP responde.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/SolicitudId" } }
+          }
+        }
+      }
+    },
+    "/servicios": {
+      "get": {
+        "tags": ["Catálogo"],
+        "operationId": "listarServicios",
+        "summary": "Consultar el catálogo",
+        "description": "Devuelve los tratamientos disponibles en la simulación con su duración en minutos y su tarifa en bolivianos.",
+        "responses": {
+          "200": {
+            "description": "Servicios en el orden del catálogo.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Servicio" } },
+                "example": [{ "id": "masaje", "nombre": "Masaje relajante", "descripcion": "Una sesión tranquila.", "duracion": 50, "precio": 220 }]
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/agenda": {
+      "get": {
+        "tags": ["Catálogo"],
+        "operationId": "consultarAgenda",
+        "summary": "Consultar fechas habilitadas",
+        "description": "Devuelve desde la fecha actual hasta treinta días después, ambas incluidas, en la zona horaria de La Paz.",
+        "responses": {
+          "200": {
+            "description": "Rango de fechas y zona horaria.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Agenda" } } }
+          },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/disponibilidad": {
+      "get": {
+        "tags": ["Catálogo"],
+        "operationId": "consultarDisponibilidad",
+        "summary": "Consultar horarios libres",
+        "description": "Devuelve únicamente los horarios futuros sin cita activa para el servicio y la fecha. Si no quedan horarios, la lista está vacía.",
+        "parameters": [
+          { "name": "servicioId", "in": "query", "required": true, "description": "Identificador de un servicio del catálogo.", "schema": { "$ref": "#/components/schemas/ServicioId" }, "example": "masaje" },
+          { "name": "fecha", "in": "query", "required": true, "description": "Fecha local dentro del rango de GET /agenda.", "schema": { "$ref": "#/components/schemas/Fecha" }, "example": "2027-05-20" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Horarios locales disponibles.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Disponibilidad" }, "example": { "horas": ["10:00", "15:00"] } } }
+          },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/clientes": {
+      "post": {
+        "tags": ["Clientes"],
+        "operationId": "registrarCliente",
+        "summary": "Crear una cuenta de cliente",
+        "description": "Registra una cuenta y devuelve un token de sesión de ocho horas. El correo se recorta y convierte a minúsculas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegistroCliente" },
+              "example": { "nombre": "Cliente de ejemplo", "correo": "cliente@example.test", "clave": "clave-simulada-123" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/SesionClienteCreada" },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "409": { "$ref": "#/components/responses/CorreoDuplicado" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/clientes/sesion": {
+      "post": {
+        "tags": ["Clientes"],
+        "operationId": "iniciarSesionCliente",
+        "summary": "Iniciar sesión de cliente",
+        "description": "Comprueba el correo y la contraseña y devuelve el token que se usa como Authorization: Bearer.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CredencialesCliente" },
+              "example": { "correo": "cliente@example.test", "clave": "clave-simulada-123" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/SesionClienteCreada" },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/solicitudes": {
+      "post": {
+        "tags": ["Citas"],
+        "operationId": "crearSolicitud",
+        "summary": "Registrar una cita simulada",
+        "description": "Crea una cita con un folio. Para poder reintentar, envía y conserva una referencia única por cliente. Repetir fecha, hora, servicio y referencia devuelve la cita original; usar la referencia con otros datos produce un conflicto. Si se omite, el servidor genera una referencia.",
+        "security": [{ "Cliente": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NuevaCita" },
+              "example": { "servicioId": "masaje", "fecha": "2027-05-20", "hora": "10:00", "referencia": "ejemplo-cita-001" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita", "description": "Ya existía una cita para esta referencia y estos mismos datos." },
+          "201": { "$ref": "#/components/responses/Cita", "description": "Cita simulada creada y folio asignado." },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "409": { "$ref": "#/components/responses/CitaEnConflicto" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/solicitudes/{folio}": {
+      "parameters": [{ "$ref": "#/components/parameters/Folio" }],
+      "get": {
+        "tags": ["Citas"],
+        "operationId": "consultarSolicitud",
+        "summary": "Consultar una cita por folio",
+        "description": "El folio permite consultar el servicio, la fecha, la hora y el estado sin una cuenta. El nombre del cliente solo se incluye con el token vigente de la cuenta titular.",
+        "security": [{}, { "Cliente": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita" },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "delete": {
+        "tags": ["Citas"],
+        "operationId": "cancelarSolicitud",
+        "summary": "Cancelar una cita por folio",
+        "description": "Cambia el estado a cancelada y libera el horario sin eliminar la solicitud. No requiere un token de cliente; comparte el folio solo con quien puede gestionar la cita.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita", "description": "Cita cancelada; el folio se conserva." },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/asistente": {
+      "get": {
+        "tags": ["Asistente"],
+        "operationId": "consultarHistorial",
+        "summary": "Consultar el historial de Lucía",
+        "description": "Devuelve hasta 50 consultas de la cuenta o del invitado. Si se envía Authorization, prevalece sobre X-Guest-Token.",
+        "security": [{ "Cliente": [] }, { "Invitado": [] }],
+        "responses": {
+          "200": {
+            "description": "Consultas del titular en orden cronológico.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Consulta" } } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "post": {
+        "tags": ["Asistente"],
+        "operationId": "preguntarAsistente",
+        "summary": "Enviar una consulta a Lucía",
+        "description": "Guarda la pregunta y devuelve una respuesta basada en el catálogo. La API admite una sesión de cliente o un X-Guest-Token; se aplica un límite de frecuencia.",
+        "security": [{ "Cliente": [] }, { "Invitado": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Pregunta" }, "example": { "pregunta": "¿Cuánto dura el masaje relajante?" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Consulta guardada con el estado de la respuesta.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Consulta" },
+                "example": { "id": 1, "pregunta": "¿Cuánto dura el masaje relajante?", "respuesta": "El masaje relajante dura 50 minutos.", "estado": "respondida" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "429": { "$ref": "#/components/responses/DemasiadasConsultas" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/citas": {
+      "get": {
+        "tags": ["Administración"],
+        "operationId": "listarCitasAdmin",
+        "summary": "Listar citas para administración",
+        "description": "Incluye citas activas y canceladas, ordenadas por fecha y hora. Para una cita antigua sin cliente asociado, el campo cliente es nulo.",
+        "security": [{ "Administrador": [] }],
+        "responses": {
+          "200": {
+            "description": "Listado de citas con su cliente, si corresponde.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/CitaAdmin" } } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/citas/{folio}": {
+      "parameters": [{ "$ref": "#/components/parameters/Folio" }],
+      "patch": {
+        "tags": ["Administración"],
+        "operationId": "editarCitaAdmin",
+        "summary": "Reprogramar una cita activa",
+        "description": "Cambia el servicio, la fecha y la hora. Los tres campos son obligatorios, aunque solo cambie uno. El folio y el cliente se conservan.",
+        "security": [{ "Administrador": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HorarioCita" },
+              "example": { "servicioId": "piscina", "fecha": "2027-05-21", "hora": "15:00" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita", "description": "Cita actualizada con el mismo folio." },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "409": { "$ref": "#/components/responses/CitaEnConflicto" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "delete": {
+        "tags": ["Administración"],
+        "operationId": "cancelarCitaAdminPorDelete",
+        "summary": "Cancelar una cita (método alternativo)",
+        "description": "Equivale a POST /admin/citas/{folio}/cancelar. No elimina la cita ni el folio.",
+        "security": [{ "Administrador": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/citas/{folio}/cancelar": {
+      "parameters": [{ "$ref": "#/components/parameters/Folio" }],
+      "post": {
+        "tags": ["Administración"],
+        "operationId": "cancelarCitaAdmin",
+        "summary": "Cancelar una cita desde administración",
+        "description": "Cancela la cita, libera el horario y conserva el folio. No requiere cuerpo.",
+        "security": [{ "Administrador": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Cita" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/citas/{folio}/eliminar": {
+      "parameters": [{ "$ref": "#/components/parameters/Folio" }],
+      "delete": {
+        "tags": ["Administración"],
+        "operationId": "eliminarCitaAdmin",
+        "summary": "Eliminar una cita y su folio",
+        "description": "Elimina de forma permanente el registro. Si se quiere conservar el historial, usa la operación de cancelación.",
+        "security": [{ "Administrador": [] }],
+        "responses": {
+          "200": {
+            "description": "Identificador del registro eliminado.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CitaEliminada" } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "404": { "$ref": "#/components/responses/FolioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/cuentas": {
+      "post": {
+        "tags": ["Administración"],
+        "operationId": "crearCuentaAdmin",
+        "summary": "Crear una cuenta de administración",
+        "description": "Solo un acceso administrativo existente puede crear administradores. La cuenta nueva inicia sesión por separado.",
+        "security": [{ "Administrador": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CredencialesAdmin" },
+              "example": { "correo": "admin@example.test", "clave": "clave-admin-simulada" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta administrativa creada.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CuentaAdminCreada" }, "example": { "correo": "admin@example.test" } } }
+          },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "409": { "$ref": "#/components/responses/CorreoDuplicado" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/admin/sesion": {
+      "post": {
+        "tags": ["Administración"],
+        "operationId": "iniciarSesionAdmin",
+        "summary": "Iniciar sesión de administración",
+        "description": "Comprueba las credenciales de administrador y devuelve un token válido durante ocho horas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CredencialesAdmin" },
+              "example": { "correo": "admin@example.test", "clave": "clave-admin-simulada" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token de sesión administrativa.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SesionAdmin" } } }
+          },
+          "400": { "$ref": "#/components/responses/JsonInvalido" },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "413": { "$ref": "#/components/responses/CuerpoGrande" },
+          "415": { "$ref": "#/components/responses/TipoNoAdmitido" },
+          "422": { "$ref": "#/components/responses/DatosInvalidos" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "delete": {
+        "tags": ["Administración"],
+        "operationId": "cerrarSesionAdmin",
+        "summary": "Cerrar sesión de administración",
+        "description": "Revoca el token temporal enviado en Authorization. Devuelve éxito incluso si no se envía token o la sesión ya terminó. No modifica la clave de administración inicial.",
+        "security": [{}, { "Administrador": [] }],
+        "responses": {
+          "200": {
+            "description": "Operación de cierre completada.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SesionCerrada" }, "example": { "cerrado": true } } }
+          },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "Cliente": {
+        "type": "http", "scheme": "bearer",
+        "description": "Token opaco devuelto por el registro o inicio de sesión de cliente. Caduca después de ocho horas."
+      },
+      "Administrador": {
+        "type": "http", "scheme": "bearer",
+        "description": "Token de una sesión de administración o clave inicial configurada en el servidor."
+      },
+      "Invitado": {
+        "type": "apiKey", "in": "header", "name": "X-Guest-Token",
+        "description": "Identificador aleatorio de 32 caracteres hexadecimales en minúsculas para el historial de una sesión invitada."
+      }
+    },
+    "parameters": {
+      "Folio": {
+        "name": "folio", "in": "path", "required": true,
+        "description": "Folio devuelto al solicitar la cita. Las citas antiguas también pueden tener identificadores no UUID.",
+        "schema": { "$ref": "#/components/schemas/Folio" },
+        "example": "c3872cbc-2ada-4264-8ca1-5d92f2a3df5b"
+      }
+    },
+    "headers": {
+      "SolicitudId": {
+        "description": "UUID generado por el servidor para relacionar una respuesta con su registro de diagnóstico.",
+        "schema": { "type": "string", "format": "uuid" }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["mensaje", "codigo", "solicitudId"],
+        "properties": {
+          "mensaje": { "type": "string", "description": "Explicación legible en español." },
+          "codigo": { "type": "string", "description": "Identificador estable de la clase de error." },
+          "solicitudId": { "type": "string", "format": "uuid", "description": "Mismo identificador que el encabezado X-Request-Id." }
+        }
+      },
+      "Salud": {
+        "type": "object", "required": ["estado", "alcance"],
+        "properties": {
+          "estado": { "const": "operativo" },
+          "alcance": { "const": "http", "description": "Comprueba conectividad HTTP, no el estado de SQL Server." }
+        },
+        "examples": [{ "estado": "operativo", "alcance": "http" }]
+      },
+      "ServicioId": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "Fecha": { "type": "string", "format": "date" },
+      "Hora": { "type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$", "description": "Hora local de La Paz, en formato HH:mm." },
+      "Folio": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+      "Servicio": {
+        "type": "object", "required": ["id", "nombre", "descripcion", "duracion", "precio"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/ServicioId" },
+          "nombre": { "type": "string" },
+          "descripcion": { "type": "string" },
+          "duracion": { "type": "integer", "description": "Minutos." },
+          "precio": { "type": "number", "description": "Tarifa simulada en bolivianos (BOB)." }
+        }
+      },
+      "Agenda": {
+        "type": "object", "required": ["fechaMinima", "fechaMaxima", "zonaHoraria"],
+        "properties": {
+          "fechaMinima": { "$ref": "#/components/schemas/Fecha" },
+          "fechaMaxima": { "$ref": "#/components/schemas/Fecha" },
+          "zonaHoraria": { "const": "America/La_Paz" }
+        },
+        "examples": [{ "fechaMinima": "2027-05-01", "fechaMaxima": "2027-05-31", "zonaHoraria": "America/La_Paz" }]
+      },
+      "Disponibilidad": {
+        "type": "object", "required": ["horas"],
+        "properties": { "horas": { "type": "array", "items": { "$ref": "#/components/schemas/Hora" } } }
+      },
+      "CredencialesCliente": {
+        "type": "object", "required": ["correo", "clave"],
+        "properties": {
+          "correo": { "type": "string", "format": "email", "maxLength": 254 },
+          "clave": { "type": "string", "format": "password", "minLength": 8, "maxLength": 128, "writeOnly": true }
+        }
+      },
+      "RegistroCliente": {
+        "allOf": [
+          { "$ref": "#/components/schemas/CredencialesCliente" },
+          { "type": "object", "required": ["nombre"], "properties": { "nombre": { "type": "string", "minLength": 2, "maxLength": 100 } } }
+        ]
+      },
+      "CredencialesAdmin": {
+        "allOf": [
+          { "$ref": "#/components/schemas/CredencialesCliente" },
+          { "type": "object", "properties": { "clave": { "minLength": 12 } } }
+        ]
+      },
+      "SesionCliente": {
+        "type": "object", "required": ["token", "nombre"],
+        "properties": {
+          "token": { "type": "string", "format": "uuid", "description": "Token opaco de sesión." },
+          "nombre": { "type": "string" }
+        },
+        "examples": [{ "token": "d3481678-8731-4f16-b0cd-0e6304d84bd8", "nombre": "Cliente de ejemplo" }]
+      },
+      "SesionAdmin": {
+        "type": "object", "required": ["token"],
+        "properties": { "token": { "type": "string", "format": "uuid" } },
+        "examples": [{ "token": "469e26e9-ec91-43e1-ac9d-29c3658782d4" }]
+      },
+      "CuentaAdminCreada": {
+        "type": "object", "required": ["correo"],
+        "properties": { "correo": { "type": "string", "format": "email" } }
+      },
+      "SesionCerrada": {
+        "type": "object", "required": ["cerrado"],
+        "properties": { "cerrado": { "const": true } }
+      },
+      "HorarioCita": {
+        "type": "object", "required": ["servicioId", "fecha", "hora"],
+        "properties": {
+          "servicioId": { "$ref": "#/components/schemas/ServicioId" },
+          "fecha": { "$ref": "#/components/schemas/Fecha" },
+          "hora": { "$ref": "#/components/schemas/Hora" }
+        }
+      },
+      "NuevaCita": {
+        "allOf": [
+          { "$ref": "#/components/schemas/HorarioCita" },
+          {
+            "type": "object",
+            "properties": {
+              "referencia": {
+                "type": "string", "pattern": "^[A-Za-z0-9-]{1,80}$",
+                "description": "Clave de reintento elegida por el cliente. No es el folio."
+              }
+            }
+          }
+        ]
+      },
+      "Cita": {
+        "allOf": [
+          { "$ref": "#/components/schemas/HorarioCita" },
+          {
+            "type": "object", "required": ["id", "estado", "servicio"],
+            "properties": {
+              "id": { "$ref": "#/components/schemas/Folio" },
+              "estado": { "type": "string", "examples": ["simulada", "cancelada"] },
+              "servicio": { "type": "string" },
+              "nombreCliente": { "type": "string", "description": "Solo en la consulta por folio con sesión vigente de la cuenta titular." }
+            }
+          }
+        ]
+      },
+      "CitaAdmin": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Cita" },
+          {
+            "type": "object", "required": ["cliente"],
+            "properties": {
+              "cliente": {
+                "type": ["object", "null"], "required": ["nombre", "correo"],
+                "properties": { "nombre": { "type": "string" }, "correo": { "type": "string", "format": "email" } }
+              }
+            }
+          }
+        ]
+      },
+      "CitaEliminada": {
+        "type": "object", "required": ["id"],
+        "properties": { "id": { "$ref": "#/components/schemas/Folio" } },
+        "examples": [{ "id": "c3872cbc-2ada-4264-8ca1-5d92f2a3df5b" }]
+      },
+      "Pregunta": {
+        "type": "object", "required": ["pregunta"],
+        "properties": { "pregunta": { "type": "string", "minLength": 1, "maxLength": 800 } }
+      },
+      "Consulta": {
+        "type": "object", "required": ["id", "pregunta", "respuesta", "estado"],
+        "properties": {
+          "id": { "type": "integer" },
+          "pregunta": { "type": "string" },
+          "respuesta": { "type": ["string", "null"] },
+          "estado": { "enum": ["pendiente", "respondida", "noDisponible"] }
+        }
+      }
+    },
+    "responses": {
+      "Cita": {
+        "description": "Datos de la cita simulada.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/SolicitudId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cita" } } }
+      },
+      "SesionClienteCreada": {
+        "description": "Sesión de cliente iniciada.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SesionCliente" } } }
+      },
+      "JsonInvalido": {
+        "description": "El cuerpo no se puede leer como JSON.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "mensaje": "El JSON no es válido.", "codigo": "SOLICITUD_INVALIDA", "solicitudId": "f8429221-f673-49ca-a211-1cc4d5b14420" } } }
+      },
+      "NoAutorizado": {
+        "description": "Falta la credencial requerida o no es válida.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "FolioNoEncontrado": {
+        "description": "No existe una cita con el folio solicitado.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "mensaje": "No encontramos una solicitud con ese folio.", "codigo": "NO_ENCONTRADO", "solicitudId": "f8429221-f673-49ca-a211-1cc4d5b14420" } } }
+      },
+      "CitaEnConflicto": {
+        "description": "El horario ya no está disponible, la referencia no coincide o la cita no se puede modificar.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "CorreoDuplicado": {
+        "description": "El correo ya está registrado.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "CuerpoGrande": {
+        "description": "El cuerpo supera el máximo de 4096 bytes, o 8192 bytes en el asistente.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "TipoNoAdmitido": {
+        "description": "Envía un cuerpo con Content-Type: application/json.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "DatosInvalidos": {
+        "description": "Uno o más campos no cumplen las restricciones de la operación.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "DemasiadasConsultas": {
+        "description": "Se superó el límite temporal de consultas. Espera antes de reintentar.",
+        "headers": { "Retry-After": { "description": "Espera recomendada en segundos.", "schema": { "type": "integer", "example": 60 } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "ErrorInterno": {
+        "description": "El servidor no pudo completar la operación. Usa solicitudId para el diagnóstico.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/SolicitudId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "mensaje": "No se pudo completar la operación.", "codigo": "ERROR_INTERNO", "solicitudId": "f8429221-f673-49ca-a211-1cc4d5b14420" } } }
+      }
+    }
+  }
+}

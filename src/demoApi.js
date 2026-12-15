@@ -1,8 +1,8 @@
 import { servicios } from '../db.json'
 import { respuestaDelCatalogo } from '../shared/respuestaCatalogo.js'
+import { errorApi } from '../shared/erroresApi.js'
 
 export const demoCliente = { nombre: 'Cliente de prueba', token: 'demo-cliente' }
-export const demoAdmin = 'demo-admin'
 const datosClienteDePrueba = { id: demoCliente.token, nombre: demoCliente.nombre, correo: 'cliente@example.test' }
 const sesionesCliente = new Map()
 const horas = ['10:00', '12:00', '15:00', '17:00']
@@ -26,12 +26,16 @@ async function derivarClave(clave, sal) {
 export async function demoApi(config) {
   const { url, method, params } = config
   const datos = config.data ? JSON.parse(config.data) : {}
-  const responder = (data, status = 200) => ({ data, status, config, headers: {} })
+  const solicitudId = globalThis.crypto?.randomUUID?.()
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  if (solicitudId) headers['x-request-id'] = solicitudId
+  const responder = (data, status = 200) => ({ data, status, config, headers })
   const error = (status, mensaje) => {
-    throw Object.assign(new Error(mensaje), { response: responder({ mensaje }, status) })
+    throw Object.assign(new Error(mensaje), { response: responder(errorApi(status, mensaje, solicitudId), status) })
   }
   const leer = clave => JSON.parse(localStorage.getItem('bienestar-demo-' + clave) || '[]')
   const guardar = (clave, datos) => localStorage.setItem('bienestar-demo-' + clave, JSON.stringify(datos))
+  if (url === '/salud' && method === 'get') return responder({ estado: 'operativo', alcance: 'simulacion' })
   if (url === '/servicios') return responder(servicios)
   if (url === '/agenda') return responder(agenda())
   if (method === 'post' && (url === '/clientes' || url === '/clientes/sesion')) {
@@ -73,12 +77,12 @@ export async function demoApi(config) {
     return responder(turno, 201)
   }
   const citas = leer('citas')
-  const libres = ({ servicioId, fecha }, excluir) => {
+  const libres = ({ servicioId, fecha }) => {
     const { fechaMinima, fechaMaxima } = agenda()
     if (!servicios.some(servicio => servicio.id === servicioId) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
         fecha < fechaMinima || fecha > fechaMaxima) return []
     return horas.filter(hora => new Date(fecha + 'T' + hora + ':00-04:00') > new Date() &&
-      !citas.some(cita => cita.id !== excluir && cita.estado !== 'cancelada' &&
+      !citas.some(cita => cita.estado !== 'cancelada' &&
         cita.servicioId === servicioId && cita.fecha === fecha && cita.hora === hora))
   }
   if (url === '/disponibilidad') return responder({ horas: libres(params) })
@@ -97,30 +101,14 @@ export async function demoApi(config) {
     guardar('citas', [...citas, { ...nueva, cliente: solicitante }])
     return responder(nueva, 201)
   }
-  const sesionAdmin = autorizacion === 'Bearer ' + demoAdmin
-  if (url === '/admin/citas' && sesionAdmin) return responder(citas.map(cita => ({
-    ...cita, cliente: cita.cliente ?? datosClienteDePrueba
-  })))
-  if (url === '/admin/sesion' && method === 'delete') return responder({ cerrado: true })
-  const admin = url.match(/^\/admin\/citas\/([^/]+)(?:\/(cancelar|eliminar))?$/)
   const folio = url.match(/^\/solicitudes\/([^/]+)$/)
-  if (!admin && !folio) return error(404, 'Esta acción no está disponible en la demostración.')
-  if (admin && !sesionAdmin) return error(401, 'Abre primero la administración de prueba.')
-  const cita = citas.find(cita => cita.id === (admin ?? folio)[1])
+  if (!folio) return error(404, 'Esta acción no está disponible en la demostración.')
+  const cita = citas.find(cita => cita.id === folio[1])
   if (!cita) return error(404, 'No encontramos una cita con ese folio.')
-  if (admin?.[2] === 'eliminar' && method === 'delete') {
-    guardar('citas', citas.filter(item => item.id !== cita.id))
-  } else if (method === 'patch' && admin) {
-    if (cita.estado === 'cancelada' || !libres(datos, cita.id).includes(datos.hora)) {
-      return error(409, 'No se puede mover la cita a ese horario.')
-    }
-    Object.assign(cita, { ...datos, servicio: servicios.find(servicio => servicio.id === datos.servicioId).nombre })
-    guardar('citas', citas)
-  } else if (method === 'delete' || admin?.[2] === 'cancelar') {
+  if (method === 'delete') {
     cita.estado = 'cancelada'
     guardar('citas', citas)
   }
-  if (admin) return responder(cita)
   const { cliente: titular, ...citaPublica } = cita
   if (cliente && cliente.id === titular?.id) citaPublica.nombreCliente = titular.nombre
   return responder(citaPublica)

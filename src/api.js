@@ -6,6 +6,11 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api', timeout: 8000,
   ...(esDemoWeb && { adapter: demoApi })
 })
+export const consultasDePrueba = Object.freeze(['/salud', '/servicios', '/agenda', '/disponibilidad'])
+export function probarConsulta(path, { signal, params } = {}) {
+  if (!consultasDePrueba.includes(path)) throw new Error('La consulta no está habilitada en el explorador.')
+  return api.get(path, { signal, params })
+}
 export const obtenerServicios = async () => (await api.get('/servicios')).data
 export const obtenerAgenda = async () => (await api.get('/agenda')).data
 export const obtenerHoras = async (servicioId, fecha, signal) => (

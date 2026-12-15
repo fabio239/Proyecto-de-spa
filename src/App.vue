@@ -11,6 +11,7 @@ import { clienteActual } from './sesionCliente'
       <RouterLink to="/" exact-active-class="active">Inicio</RouterLink>
       <RouterLink to="/servicios">Servicios</RouterLink>
       <RouterLink to="/asistente">Asistente IA</RouterLink>
+      <RouterLink to="/api-docs">API</RouterLink>
       <RouterLink to="/cuenta">{{ clienteActual && clienteActual !== demoCliente ? 'Mi cuenta' : 'Registrarse' }}</RouterLink>
       <RouterLink class="nav-cita" to="/cita">Solicitar cita <span aria-hidden="true">↗</span></RouterLink>
     </div>
@@ -20,7 +21,7 @@ import { clienteActual } from './sesionCliente'
     <RouterView />
   </main>
   <footer>
-    Prototipo académico no afiliado · La Paz, Bolivia · <a href="https://www.casa-grande-hotel.com/es/amenities/" target="_blank" rel="noopener noreferrer">Servicios oficiales del hotel</a> · <RouterLink to="/admin">Administración</RouterLink>
+    Prototipo académico no afiliado · La Paz, Bolivia · <a href="https://www.casa-grande-hotel.com/es/amenities/" target="_blank" rel="noopener noreferrer">Servicios oficiales del hotel</a>
     <details v-if="esDemoWeb" class="alcance-entrega">
       <summary>Alcance de la entrega académica</summary>
       <p><strong>Wireframes:</strong> están en el informe y cuentan con una versión SVG editable para importar en Figma. No se exportaron desde Figma.</p>

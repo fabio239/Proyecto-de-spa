@@ -9,9 +9,19 @@ En Windows, con Node.js, Windows PowerShell y SQL Server LocalDB instalados, eje
 - `npm.cmd run api`: API REST en el puerto 3001. Crea e inicializa la base si todavía no existe.
 - `npm.cmd run dev`: aplicación Vue en la dirección que indica Vite.
 
+## Referencia de la API
+
+La opción **API** del menú (`/#/api-docs`) abre un explorador con operaciones, parámetros, ejemplos y códigos HTTP. El [contrato OpenAPI 3.1](./public/openapi.json) se puede descargar e importar en herramientas de documentación o pruebas. Desde el explorador solo se ejecutan consultas de lectura: salud, catálogo, agenda y disponibilidad.
+
+Con el servidor local iniciado, `curl.exe -i http://127.0.0.1:3001/salud` verifica que responde por HTTP, no el estado de SQL Server. Cada respuesta de la API incluye `X-Request-Id`. Los errores conservan `mensaje` y agregan `codigo` y `solicitudId` para encontrarlos en los registros.
+
+En GitHub Pages el explorador usa el **simulador web**; esa publicación no aloja la API REST ni se conecta a tu copia de SQL Server. El contrato descargable describe el servidor REST local.
+
 ## Administración
 
-En **Administración**, selecciona **Ingresar con la clave de administración** para acceder con la clave existente. Desde **Crear administrador**, registra una cuenta con correo y contraseña (mínimo 12 caracteres). Solo un administrador autenticado puede crear cuentas. Después, usa el correo y contraseña para iniciar sesión.
+Con la aplicación y la API local iniciadas, abre directamente [http://localhost:5173/admin.html](http://localhost:5173/admin.html) (ajusta el puerto si Vite indica otro). El panel tiene su propia página: no hay un enlace desde la página pública y la demo de GitHub Pages no lo incluye.
+
+Puedes iniciar sesión con tu cuenta administrativa o elegir **Ingresar con la clave de administración** si ya tienes configurada la clave inicial. Solo un administrador autenticado puede crear nuevas cuentas de administración. Para ello usa **Crear administrador** e indica un correo y una contraseña de al menos 12 caracteres. Las cuentas de clientes no otorgan acceso administrativo.
 
 **Editar cita** cambia el servicio, la fecha o la hora en una cita activa sin cambiar su folio ni cliente. **Cancelar cita** conserva el folio y libera el horario. **Eliminar cita** borra la solicitud y su folio de forma permanente, tras confirmación.
 
@@ -31,4 +41,4 @@ El catálogo, el registro, el inicio de sesión y ambos paneles usan SQL Server.
 
 Las fotografías de la galería, las tarjetas de experiencias y el catálogo son imágenes ilustrativas generadas, al igual que la composición animada de la portada. No son fotografías de Casa Grande Hotel.
 
-Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB=true`: permite probar el catálogo, las citas por folio, el panel de administración y las respuestas de Lucía. En **Registrarse** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. Las cuentas y los datos de prueba quedan en el navegador; no se publica SQL Server LocalDB ni se hacen llamadas a la IA. Para publicar la versión completa, hospeda la API y SQL Server por separado y configura `VITE_API_URL` con la dirección HTTPS de la API.
+Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB=true`: permite probar el catálogo, las citas por folio, la referencia de la API y las respuestas de Lucía. En **Registrarse** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. Las cuentas y los datos de prueba quedan en el navegador; no se publica el panel de administración, SQL Server LocalDB ni se hacen llamadas a la IA. Para publicar la versión completa, hospeda la API y SQL Server por separado y configura `VITE_API_URL` con la dirección HTTPS de la API.

@@ -582,7 +582,7 @@
             "properties": {
               "cliente": {
                 "type": ["object", "null"], "required": ["nombre", "correo"],
-                "properties": { "nombre": { "type": "string" }, "correo": { "type": "string", "format": "email" } }
+                "properties": { "nombre": { "type": "string" }, "correo": { "type": ["string", "null"], "format": "email" } }
               }
             }
           }

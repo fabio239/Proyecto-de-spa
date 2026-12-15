@@ -26,8 +26,11 @@ const visibles = computed(() => citas.value.filter(cita =>
   filtro.value === 'todas' || cita.estado === filtro.value))
 const canceladas = computed(() => citas.value.filter(cita => cita.estado === 'cancelada').length)
 let canal
+let revisionCitas = 0
+let actualizando = false
 
 function salir() {
+  revisionCitas++
   clave.value = ''
   entrada.value = ''
   clavePrivada.value = ''
@@ -50,18 +53,16 @@ function cambiarAcceso(modo) {
   exito.value = ''
 }
 
-async function ejecutar(accion, enSegundoPlano = false) {
+async function ejecutar(accion) {
   if (ocupado.value) return
+  revisionCitas++
   ocupado.value = true
-  if (!enSegundoPlano) {
-    mensaje.value = ''
-    exito.value = ''
-  }
+  mensaje.value = ''
+  exito.value = ''
   try {
     await accion()
   } catch (error) {
     if (error.response?.status === 401) salir()
-    else if (enSegundoPlano) return
     const respuesta = error.response?.data?.mensaje
     if (modoAcceso.value === 'crear' && (!error.response || error.response.status >= 500)) {
       mensaje.value = 'No se recibió la confirmación. Antes de volver a crear la cuenta, intenta iniciar sesión con el correo y la contraseña que elegiste.'
@@ -77,18 +78,31 @@ async function ejecutar(accion, enSegundoPlano = false) {
   }
 }
 
-function cargar(enSegundoPlano = false) {
+function cargar() {
   return ejecutar(async () => {
     const acceso = clave.value || (modoAcceso.value === 'clave' ? entrada.value.trim() :
       (await ingresarAdmin({ correo: correo.value, clave: entrada.value })).token)
     citas.value = await listarCitasAdmin(acceso)
     clave.value = acceso
     entrada.value = ''
-  }, enSegundoPlano)
+  })
 }
 
-function actualizarAutomaticamente() {
-  if (clave.value && !edicion.value && !pendiente.value && !creando.value) void cargar(true)
+async function actualizarAutomaticamente() {
+  if (!clave.value || ocupado.value || actualizando || edicion.value || pendiente.value || creando.value) return
+  const revision = revisionCitas
+  actualizando = true
+  try {
+    const datos = await listarCitasAdmin(clave.value)
+    if (revision === revisionCitas) citas.value = datos
+  } catch (error) {
+    if (revision === revisionCitas && error.response?.status === 401) {
+      salir()
+      mensaje.value = 'La sesión de administración venció. Ingresa de nuevo.'
+    }
+  } finally {
+    actualizando = false
+  }
 }
 
 onMounted(() => {
@@ -275,7 +289,7 @@ async function cerrar() {
             <h2>{{ cita.servicio }}</h2>
             <p>{{ cita.fecha }} · {{ cita.hora }} (La Paz)</p>
             <p>Folio: <strong>{{ cita.id }}</strong></p>
-            <p v-if="cita.cliente"><strong>{{ cita.cliente.nombre }}</strong><br>{{ cita.cliente.correo }}</p>
+            <p v-if="cita.cliente"><strong>{{ cita.cliente.nombre }}</strong><template v-if="cita.cliente.correo"><br>{{ cita.cliente.correo }}</template></p>
             <p v-else>Sin cliente asociado</p>
             <form v-if="edicion?.id === cita.id" @submit.prevent="guardarEdicion">
               <label>Servicio

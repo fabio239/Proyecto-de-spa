@@ -127,8 +127,9 @@ async function guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId
   const [anterior] = await query(`
     BEGIN TRY
       IF @instante > SYSUTCDATETIME()
-        INSERT dbo.Solicitudes (id, servicioId, fecha, hora, referencia, clienteId, estado)
-          VALUES (@id, @servicioId, @fecha, @hora, @referencia, @clienteId, N'simulada');
+        INSERT dbo.Solicitudes (id, servicioId, fecha, hora, referencia, clienteId, estado, nombreRegistrado)
+          SELECT @id, @servicioId, @fecha, @hora, @referencia, id, N'simulada', nombre
+          FROM dbo.Clientes WHERE id = @clienteId;
     END TRY BEGIN CATCH
       IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
     END CATCH;
@@ -199,10 +200,10 @@ createServer(async (req, res) => {
       return reply(res, 401, { mensaje: 'Acceso de administración no válido.' })
     }
     if (listaAdmin) {
-      const filas = await query(`SELECT ${cita}, c.nombre, c.correo ${origenCita}
+      const filas = await query(`SELECT ${cita}, COALESCE(c.nombre, s.nombreRegistrado) AS nombre, c.correo ${origenCita}
         LEFT JOIN dbo.Clientes c ON c.id = s.clienteId ORDER BY s.fecha, s.hora`)
       const citas = filas.map(({ nombre, correo, ...solicitud }) => ({
-        ...solicitud, cliente: correo ? { nombre, correo } : null
+        ...solicitud, cliente: nombre ? { nombre, correo } : null
       }))
       return reply(res, 200, citas)
     }

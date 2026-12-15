@@ -48,6 +48,9 @@ BEGIN
           fecha date, hora time(0), estado nvarchar(20), referencia nvarchar(80));
 END;
 
+IF COL_LENGTH('dbo.Solicitudes', 'nombreRegistrado') IS NULL
+    ALTER TABLE dbo.Solicitudes ADD nombreRegistrado nvarchar(100) NULL;
+
 IF OBJECT_ID('dbo.ConsultasAsistente', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.ConsultasAsistente (

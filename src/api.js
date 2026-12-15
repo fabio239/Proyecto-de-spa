@@ -37,7 +37,11 @@ export const cargarConsultas = async acceso => (await api.get('/asistente', {
 export const enviarConsulta = async (pregunta, acceso) => (await api.post('/asistente', { pregunta }, {
   headers: cabecerasChat(acceso), timeout: 60000
 })).data
-const adminHeaders = clave => ({ headers: { Authorization: 'Bearer ' + clave } })
+const esperaAdmin = 30_000
+const adminHeaders = clave => ({
+  headers: { Authorization: 'Bearer ' + clave },
+  timeout: esperaAdmin
+})
 export const listarCitasAdmin = async clave => (await api.get('/admin/citas', adminHeaders(clave))).data
 export const cancelarCitaAdmin = async (folio, clave) => (
   await api.post('/admin/citas/' + encodeURIComponent(folio) + '/cancelar', null, adminHeaders(clave))
@@ -51,5 +55,5 @@ export const editarCitaAdmin = async (folio, datos, clave) => (
 export const crearCuentaAdmin = async (datos, clave) => (
   await api.post('/admin/cuentas', datos, adminHeaders(clave))
 ).data
-export const ingresarAdmin = async datos => (await api.post('/admin/sesion', datos)).data
+export const ingresarAdmin = async datos => (await api.post('/admin/sesion', datos, { timeout: esperaAdmin })).data
 export const cerrarSesionAdmin = async clave => api.delete('/admin/sesion', adminHeaders(clave))

@@ -55,7 +55,16 @@ async function ejecutar(accion) {
     await accion()
   } catch (error) {
     if (error.response?.status === 401) salir()
-    mensaje.value = error.response?.data?.mensaje ?? 'No se pudo completar la operación.'
+    const respuesta = error.response?.data?.mensaje
+    if (modoAcceso.value === 'crear' && (!error.response || error.response.status >= 500)) {
+      mensaje.value = 'No se recibió la confirmación. Antes de volver a crear la cuenta, intenta iniciar sesión con el correo y la contraseña que elegiste.'
+    } else if (respuesta) {
+      mensaje.value = respuesta
+    } else if (!error.response) {
+      mensaje.value = 'La API local no respondió a tiempo. Comprueba que esté iniciada e inténtalo de nuevo.'
+    } else {
+      mensaje.value = 'No se pudo completar la operación.'
+    }
   } finally {
     ocupado.value = false
   }

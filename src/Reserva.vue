@@ -37,7 +37,7 @@ async function cargar() {
     fecha.value = reglas.fechaMinima
     servicioId.value = catalogo.find(item => item.id === route.query.servicio)?.id ?? ''
   } catch {
-    errorCarga.value = 'No pudimos cargar el formulario. Comprueba que la API esté iniciada.'
+    errorCarga.value = 'No se pudo consultar la agenda. Reintenta en unos segundos para actualizar la conexión.'
   }
 }
 onMounted(cargar)

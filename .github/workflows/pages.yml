@@ -37,6 +37,7 @@ jobs:
       - run: npm run build
         env:
           VITE_PUBLIC_WEB: 'true'
+      - run: cp conexion-spa.txt dist/conexion-spa.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}

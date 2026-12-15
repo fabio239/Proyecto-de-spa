@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync, openSync, closeSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, openSync, closeSync, existsSync } from 'node:fs'
 import { setTimeout as esperar } from 'node:timers/promises'
 
 const ejecutar = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim()
@@ -45,18 +45,23 @@ async function conectar() {
   git('fetch', 'origin', 'main')
   if (git('branch', '--show-current') !== 'main' || git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main') ||
       git('status', '--porcelain', '--', archivo)) throw Error('Sincroniza main antes de renovar la URL.')
+  function publicar(url) {
+    writeFileSync(archivo, url + '\n')
+    git('commit', '-m', 'chore: renueva la conexión temporal de reservas', '--', archivo)
+    git('push', 'origin', 'main')
+    console.log('URL renovada. Espera a que GitHub Pages termine de publicar y recarga la web.')
+  }
+  const ultimaUrl = () => leer('tmp/conexion.log').match(/https:\/\/[a-z0-9-]+\.app\.lhr\.life\b/g)?.at(-1)
+  const actual = existsSync('tmp/conexion.log') && ultimaUrl()
+  if (actual && actual !== anterior && await disponible(actual + '/agenda')) return publicar(actual)
   const ssh = iniciar('ssh.exe', ['-F', 'NUL', '-o', 'BatchMode=yes', '-o', 'IdentityFile=none',
     '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=tmp/spa_hosts',
     '-o', 'ServerAliveInterval=30', '-o', 'ExitOnForwardFailure=yes', '-T', '-R', '80:127.0.0.1:31880', 'nokey@localhost.run'], 'conexion.log')
   for (let i = 0; i < 20; i++) {
     await esperar(1500)
-    const url = leer('tmp/conexion.log').match(/https:\/\/[a-z0-9-]+\.app\.lhr\.life\b/)?.[0]
+    const url = ultimaUrl()
     if (!url || !await disponible(url + '/agenda')) continue
-    writeFileSync(archivo, url + '\n')
-    git('commit', '-m', 'chore: renueva la conexión temporal de reservas', '--', archivo)
-    git('push', 'origin', 'main')
-    console.log('URL renovada. Espera a que GitHub Pages termine de publicar y recarga la web.')
-    return
+    return publicar(url)
   }
   ssh.kill()
   throw Error('No se pudo verificar el túnel. Revisa tmp/conexion.log.')

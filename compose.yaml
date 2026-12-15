@@ -1,6 +1,12 @@
 services:
   publico:
     image: nginx:alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - --header='Origin: https://fabio239.github.io' http://127.0.0.1/agenda | grep -q fechaMinima"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
     volumes:
       - ./reservas.conf:/etc/nginx/conf.d/default.conf:ro
     ports:

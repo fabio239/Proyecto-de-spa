@@ -7,6 +7,21 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api', timeout: import.meta.env.VITE_PUBLIC_WEB === 'true' ? 30000 : 8000,
   ...(esDemoWeb && { adapter: demoApi })
 })
+// Una pestaña abierta puede conservar la URL anterior después de renovar el túnel.
+if (import.meta.env.VITE_PUBLIC_WEB === 'true' && api.defaults.baseURL.endsWith('.app.lhr.life')) {
+  let consulta
+  api.interceptors.request.use(async config => {
+    consulta ??= fetch('./conexion-spa.txt?v=' + Date.now(), {
+      cache: 'no-store', signal: AbortSignal.timeout(5000)
+    }).then(async respuesta => {
+      const url = (await respuesta.text()).trim()
+      if (respuesta.ok && /^https:\/\/[a-z0-9-]+\.app\.lhr\.life$/.test(url)) api.defaults.baseURL = url
+    }).catch(() => {}).finally(() => { consulta = null })
+    await consulta
+    config.baseURL = api.defaults.baseURL
+    return config
+  })
+}
 export const consultasDePrueba = Object.freeze(['/salud', '/servicios', '/agenda', '/disponibilidad'])
 export function probarConsulta(path, { signal, params } = {}) {
   if (!consultasDePrueba.includes(path)) throw new Error('La consulta no está habilitada en el explorador.')

@@ -1,5 +1,6 @@
 <script setup>
 import { esDemoWeb } from './api'
+const pruebaPublica = import.meta.env.VITE_API_URL?.endsWith('.lhr.life')
 import { demoCliente } from './demoApi'
 import { clienteActual } from './sesionCliente'
 </script>
@@ -17,6 +18,7 @@ import { clienteActual } from './sesionCliente'
   </nav></header>
   <main id="contenido">
     <p v-if="esDemoWeb" class="demo-aviso">Demostración académica · Las cuentas, citas y consultas de prueba se guardan solo en este navegador.</p>
+    <p v-else-if="pruebaPublica" class="demo-aviso">Prueba académica conectada · Usa solo datos ficticios. Las reservas llegan a Administración.</p>
     <RouterView />
   </main>
   <footer>

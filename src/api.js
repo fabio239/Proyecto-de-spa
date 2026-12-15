@@ -4,7 +4,7 @@ import { demoApi } from './demoApi'
 export const esDemoWeb = import.meta.env.VITE_DEMO_WEB === 'true'
 export const canalCitas = 'calacoto-citas-registradas'
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api', timeout: 8000,
+  baseURL: import.meta.env.VITE_API_URL || '/api', timeout: import.meta.env.VITE_PUBLIC_WEB === 'true' ? 30000 : 8000,
   ...(esDemoWeb && { adapter: demoApi })
 })
 export const consultasDePrueba = Object.freeze(['/salud', '/servicios', '/agenda', '/disponibilidad'])

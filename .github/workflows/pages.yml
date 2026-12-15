@@ -27,11 +27,16 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Conectar con el servidor de reservas
+        env:
+          API_FIJA: ${{ vars.SPA_API_URL }}
+        run: |
+          url="${API_FIJA:-$(tr -d '\r\n' < conexion-spa.txt)}"
+          echo "VITE_API_URL=$url" >> "$GITHUB_ENV"
+          if [ -z "$url" ]; then echo "VITE_DEMO_WEB=true" >> "$GITHUB_ENV"; fi
       - run: npm run build
         env:
           VITE_PUBLIC_WEB: 'true'
-          VITE_API_URL: ${{ vars.SPA_API_URL }}
-          VITE_DEMO_WEB: ${{ vars.SPA_API_URL == '' && 'true' || 'false' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}

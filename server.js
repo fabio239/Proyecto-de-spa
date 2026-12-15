@@ -104,7 +104,7 @@ async function cuentaCliente(pathname, datos) {
       (registro && (nombre.length < 2 || nombre.length > 100))) {
     return [422, { mensaje: 'Revisa tus datos. La contraseña debe tener entre 8 y 128 caracteres.' }]
   }
-  let [cliente] = registro ? [] : await query('SELECT id, nombre, sal, hash FROM dbo.Clientes WHERE correo = @correo', { correo })
+  let [cliente] = registro ? [] : await query('SELECT id, nombre, telefono, sal, hash FROM dbo.Clientes WHERE correo = @correo', { correo })
   const sal = registro ? randomUUID() : cliente?.sal ?? 'sin-cuenta'
   const hash = await derivarClave(clave, sal, 64)
   if (registro) {
@@ -113,7 +113,7 @@ async function cuentaCliente(pathname, datos) {
     END TRY BEGIN CATCH
       IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
     END CATCH;
-    SELECT id, nombre FROM dbo.Clientes WHERE id = @id;`,
+    SELECT id, nombre, telefono FROM dbo.Clientes WHERE id = @id;`,
     { id: randomUUID(), nombre, correo, telefono: telefono ?? '', sal, hash: hash.toString('hex') })
     cliente = nuevo
     if (!cliente) return [409, { mensaje: 'Ese correo ya está registrado. Inicia sesión.' }]
@@ -124,22 +124,22 @@ async function cuentaCliente(pathname, datos) {
   await query(`DELETE dbo.Sesiones WHERE vence <= SYSUTCDATETIME();
     INSERT dbo.Sesiones VALUES (@hash, @clienteId, DATEADD(hour, 8, SYSUTCDATETIME()));`,
     { hash: digest(token).toString('hex'), clienteId: cliente.id })
-  return [registro ? 201 : 200, { token, nombre: cliente.nombre }]
+  return [registro ? 201 : 200, { token, nombre: cliente.nombre, telefono: cliente.telefono }]
 }
 
-async function guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId }) {
+async function guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId, telefono }) {
   const id = randomUUID()
   const [anterior] = await query(`
     BEGIN TRY
       IF @instante > SYSUTCDATETIME()
-        INSERT dbo.Solicitudes (id, servicioId, fecha, hora, referencia, clienteId, estado, nombreRegistrado)
-          SELECT @id, @servicioId, @fecha, @hora, @referencia, id, N'simulada', nombre
+        INSERT dbo.Solicitudes (id, servicioId, fecha, hora, referencia, clienteId, estado, nombreRegistrado, telefonoCita)
+          SELECT @id, @servicioId, @fecha, @hora, @referencia, id, N'simulada', nombre, COALESCE(@telefono, telefono)
           FROM dbo.Clientes WHERE id = @clienteId;
     END TRY BEGIN CATCH
       IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
     END CATCH;
     SELECT ${cita} ${origenCita} WHERE s.clienteId = @clienteId AND s.referencia = @referencia;`,
-    { id, servicioId, fecha, hora, referencia, clienteId, instante: new Date(fecha + 'T' + hora + ':00-04:00').toISOString().slice(0, -1) })
+    { id, servicioId, fecha, hora, referencia, clienteId, telefono, instante: new Date(fecha + 'T' + hora + ':00-04:00').toISOString().slice(0, -1) })
   if (anterior) {
     if (anterior.servicioId === servicioId && anterior.fecha === fecha && anterior.hora === hora) return [anterior.id === id ? 201 : 200, anterior]
     return [409, { mensaje: 'La referencia ya pertenece a otra solicitud.' }]
@@ -205,7 +205,8 @@ createServer(async (req, res) => {
       return reply(res, 401, { mensaje: 'Acceso de administración no válido.' })
     }
     if (listaAdmin) {
-      const filas = await query(`SELECT ${cita}, COALESCE(c.nombre, s.nombreRegistrado) AS nombre, c.correo, c.telefono ${origenCita}
+      const filas = await query(`SELECT ${cita}, COALESCE(c.nombre, s.nombreRegistrado) AS nombre, c.correo,
+        COALESCE(s.telefonoCita, c.telefono) AS telefono ${origenCita}
         LEFT JOIN dbo.Clientes c ON c.id = s.clienteId ORDER BY s.fecha, s.hora`)
       const citas = filas.map(({ nombre, correo, telefono, ...solicitud }) => ({
         ...solicitud, cliente: nombre ? { nombre, correo, telefono } : null
@@ -286,7 +287,9 @@ createServer(async (req, res) => {
         !horarios.includes(hora) || typeof referencia !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(referencia)) {
       return reply(res, 422, { mensaje: 'Revisa el servicio, la fecha y el horario.' })
     }
-    reply(res, ...(await guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId: sesion.clienteId })))
+    const telefono = normalizarTelefono(datos?.telefono)
+    if (telefono === false) return reply(res, 422, { mensaje: 'Ingresa un teléfono de 7 a 15 dígitos.' })
+    reply(res, ...(await guardarSolicitud({ servicioId, fecha, hora, referencia, telefono, clienteId: sesion.clienteId })))
   } catch (error) {
     console.error(`[${solicitudId}] Error al procesar la solicitud:`, error)
     if (!res.headersSent && !res.destroyed) reply(res, 500, { mensaje: 'No se pudo completar la operación.' })

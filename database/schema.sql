@@ -53,6 +53,8 @@ IF COL_LENGTH('dbo.Clientes', 'telefono') IS NULL
 
 IF COL_LENGTH('dbo.Solicitudes', 'nombreRegistrado') IS NULL
     ALTER TABLE dbo.Solicitudes ADD nombreRegistrado nvarchar(100) NULL;
+IF COL_LENGTH('dbo.Solicitudes', 'telefonoCita') IS NULL
+    ALTER TABLE dbo.Solicitudes ADD telefonoCita nvarchar(16) NULL;
 
 IF OBJECT_ID('dbo.ConsultasAsistente', 'U') IS NULL
 BEGIN

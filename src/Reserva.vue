@@ -7,6 +7,8 @@ import CuentaCliente from './CuentaCliente.vue'
 import { clienteActual } from './sesionCliente'
 
 const route = useRoute()
+const telefono = ref('')
+watch(clienteActual, cliente => { telefono.value = cliente?.telefono ?? '' }, { immediate: true })
 const servicios = ref([])
 const agenda = ref(null)
 const servicioId = ref('')
@@ -67,7 +69,7 @@ async function reservar() {
   referencia ??= crypto.randomUUID()
   try {
     registro.value = await enviarSolicitud({
-      servicioId: servicioId.value, fecha: fecha.value, hora: hora.value, referencia
+      servicioId: servicioId.value, fecha: fecha.value, hora: hora.value, referencia, telefono: telefono.value
     }, clienteActual.value.token)
   } catch (error) {
     aviso.value = error.response?.data?.mensaje ?? 'No se pudo confirmar el envío. Puedes reintentar.'
@@ -121,6 +123,9 @@ async function reservar() {
       <form @submit.prevent="reservar">
         <fieldset :disabled="enviando">
           <legend>Datos de la cita</legend>
+          <label>Teléfono de contacto (opcional)
+            <input v-model.trim="telefono" type="tel" autocomplete="tel" maxlength="25" placeholder="+591 70000000">
+          </label>
           <label>Experiencia
             <select v-model="servicioId" required @change="aviso = ''">
               <option value="" disabled>Selecciona un servicio</option>

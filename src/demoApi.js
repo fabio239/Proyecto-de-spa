@@ -65,7 +65,7 @@ export async function demoApi(config) {
     }
     const token = crypto.randomUUID()
     sesionesCliente.set(token, { id: cliente.id, nombre: cliente.nombre, correo: cliente.correo, telefono: cliente.telefono })
-    return responder({ id: cliente.id, nombre: cliente.nombre, token }, registro ? 201 : 200)
+    return responder({ id: cliente.id, nombre: cliente.nombre, telefono: cliente.telefono, token }, registro ? 201 : 200)
   }
   const autorizacion = config.headers.get('Authorization')
   const cliente = sesionesCliente.get(autorizacion?.replace(/^Bearer /, ''))
@@ -99,9 +99,12 @@ export async function demoApi(config) {
       return responder(cita)
     }
     if (!libres(datos).includes(datos.hora)) return error(409, 'Ese horario ya no está disponible.')
-    const nueva = { ...datos, id: crypto.randomUUID(), estado: 'simulada',
+    const telefono = normalizarTelefono(datos.telefono)
+    if (telefono === false) return error(422, 'Ingresa un teléfono de 7 a 15 dígitos.')
+    const { servicioId, fecha, hora, referencia } = datos
+    const nueva = { servicioId, fecha, hora, referencia, id: crypto.randomUUID(), estado: 'simulada',
       servicio: servicios.find(servicio => servicio.id === datos.servicioId).nombre }
-    guardar('citas', [...citas, { ...nueva, cliente: solicitante }])
+    guardar('citas', [...citas, { ...nueva, cliente: { ...solicitante, telefono: telefono ?? solicitante.telefono } }])
     return responder(nueva, 201)
   }
   const folio = url.match(/^\/solicitudes\/([^/]+)$/)

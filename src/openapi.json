@@ -555,6 +555,7 @@
           {
             "type": "object",
             "properties": {
+              "telefono": { "type": "string", "maxLength": 25, "description": "Número para esta cita. Si se omite, se usa el de la cuenta." },
               "referencia": {
                 "type": "string", "pattern": "^[A-Za-z0-9-]{1,80}$",
                 "description": "Clave de reintento elegida por el cliente. No es el folio."

@@ -302,12 +302,11 @@ async function cerrar() {
             <h2>{{ cita.servicio }}</h2>
             <p>{{ cita.fecha }} · {{ cita.hora }} (La Paz)</p>
             <p>Folio: <strong>{{ cita.id }}</strong></p>
-            <p v-if="cita.cliente" style="overflow-wrap: anywhere">
-              <strong>{{ cita.cliente.nombre }}</strong>
-              <br>Teléfono: {{ cita.cliente.telefono || 'No registrado' }}
-              <br>Correo: {{ cita.cliente.correo || 'No registrado' }}
+            <p style="overflow-wrap: anywhere">
+              <strong>{{ cita.cliente?.nombre || 'Sin cliente asociado' }}</strong>
+              <br>Teléfono: {{ cita.cliente?.telefono || 'No registrado' }}
+              <br>Correo: {{ cita.cliente?.correo || 'No registrado' }}
             </p>
-            <p v-else>Sin cliente asociado</p>
             <form v-if="edicion?.id === cita.id" @submit.prevent="guardarEdicion">
               <label>Servicio
                 <select v-model="edicion.servicioId" required>

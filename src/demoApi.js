@@ -1,3 +1,4 @@
+import { normalizarTelefono } from '../shared/telefono.js'
 import { servicios } from '../db.json'
 import { respuestaDelCatalogo } from '../shared/respuestaCatalogo.js'
 import { errorApi } from '../shared/erroresApi.js'
@@ -55,13 +56,15 @@ export async function demoApi(config) {
       const hash = await derivarClave(clave, sal)
       const clientes = leer('clientes')
       if (clientes.some(item => item.correo === correo)) return error(409, 'Ese correo ya está registrado. Inicia sesión.')
-      cliente = { id: crypto.randomUUID(), nombre, correo, sal, hash }
+      const telefono = normalizarTelefono(datos.telefono)
+      if (telefono === false) return error(422, 'Ingresa un teléfono de 7 a 15 dígitos o deja el campo vacío.')
+      cliente = { id: crypto.randomUUID(), nombre, correo, telefono, sal, hash }
       guardar('clientes', [...clientes, cliente])
     } else if (!cliente || await derivarClave(clave, cliente.sal) !== cliente.hash) {
       return error(401, 'Correo o contraseña incorrectos.')
     }
     const token = crypto.randomUUID()
-    sesionesCliente.set(token, { id: cliente.id, nombre: cliente.nombre, correo: cliente.correo })
+    sesionesCliente.set(token, { id: cliente.id, nombre: cliente.nombre, correo: cliente.correo, telefono: cliente.telefono })
     return responder({ id: cliente.id, nombre: cliente.nombre, token }, registro ? 201 : 200)
   }
   const autorizacion = config.headers.get('Authorization')

@@ -6,6 +6,7 @@ import { clienteActual } from './sesionCliente'
 defineProps({ motivo: { type: String, default: 'para reservar' } })
 const registro = ref(true)
 const nombre = ref('')
+const telefono = ref('')
 const correo = ref('')
 const clave = ref('')
 const ocupado = ref(false)
@@ -18,7 +19,8 @@ async function acceder() {
   error.value = ''
   try {
     const cliente = await accederCliente({
-      nombre: nombre.value, correo: correo.value, clave: clave.value
+      ...(registro.value && { nombre: nombre.value, telefono: telefono.value }),
+      correo: correo.value, clave: clave.value
     }, registro.value)
     if (clienteActual.value === sesionAnterior) clienteActual.value = cliente
   } catch (err) {
@@ -35,6 +37,9 @@ async function acceder() {
       <legend>{{ registro ? 'Crea tu cuenta' : 'Inicia sesión' }}{{ motivo ? ' ' + motivo : '' }}</legend>
       <label v-if="registro">Nombre completo
         <input v-model.trim="nombre" autocomplete="name" required minlength="2" maxlength="100">
+      </label>
+      <label v-if="registro">Teléfono (opcional)
+        <input v-model.trim="telefono" type="tel" autocomplete="tel" maxlength="25" placeholder="+591 70000000">
       </label>
       <label>Correo electrónico
         <input v-model.trim="correo" type="email" autocomplete="email" required maxlength="254">

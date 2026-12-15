@@ -38,7 +38,7 @@ BEGIN
     CROSS APPLY OPENJSON(item.value) WITH (
         id nvarchar(80), nombre nvarchar(200), descripcion nvarchar(max), duracion int, precio decimal(12,2)
     );
-    INSERT dbo.Clientes
+    INSERT dbo.Clientes (id, nombre, correo, sal, hash)
     SELECT id, nombre, correo, sal, hash FROM OPENJSON(@seed, '$.clientes')
     WITH (id nvarchar(80), nombre nvarchar(100), correo nvarchar(254), sal nvarchar(80), hash char(128));
     INSERT dbo.Solicitudes (id, servicioId, clienteId, fecha, hora, estado, referencia)
@@ -47,6 +47,9 @@ BEGIN
     WITH (id nvarchar(80), servicioId nvarchar(80), clienteId nvarchar(80),
           fecha date, hora time(0), estado nvarchar(20), referencia nvarchar(80));
 END;
+
+IF COL_LENGTH('dbo.Clientes', 'telefono') IS NULL
+    ALTER TABLE dbo.Clientes ADD telefono nvarchar(16) NULL;
 
 IF COL_LENGTH('dbo.Solicitudes', 'nombreRegistrado') IS NULL
     ALTER TABLE dbo.Solicitudes ADD nombreRegistrado nvarchar(100) NULL;

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { normalizarTelefono } from './shared/telefono.js'
 import { readFile } from 'node:fs/promises'
 import { randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { parseArgs, promisify } from 'node:util'
@@ -90,6 +91,10 @@ async function cancelarSolicitud(folio) {
 }
 
 async function cuentaCliente(pathname, datos) {
+  const telefono = normalizarTelefono(datos?.telefono)
+  if (pathname === '/clientes' && telefono === false) {
+    return [422, { mensaje: 'Ingresa un teléfono de 7 a 15 dígitos o deja el campo vacío.' }]
+  }
   const nombre = typeof datos?.nombre === 'string' ? datos.nombre.trim() : ''
   const correo = typeof datos?.correo === 'string' ? datos.correo.trim().toLowerCase() : ''
   const clave = datos?.clave
@@ -104,12 +109,12 @@ async function cuentaCliente(pathname, datos) {
   const hash = await derivarClave(clave, sal, 64)
   if (registro) {
     const [nuevo] = await query(`BEGIN TRY
-      INSERT dbo.Clientes (id, nombre, correo, sal, hash) VALUES (@id, @nombre, @correo, @sal, @hash);
+      INSERT dbo.Clientes (id, nombre, correo, sal, hash, telefono) VALUES (@id, @nombre, @correo, @sal, @hash, NULLIF(@telefono, N''));
     END TRY BEGIN CATCH
       IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
     END CATCH;
     SELECT id, nombre FROM dbo.Clientes WHERE id = @id;`,
-    { id: randomUUID(), nombre, correo, sal, hash: hash.toString('hex') })
+    { id: randomUUID(), nombre, correo, telefono: telefono ?? '', sal, hash: hash.toString('hex') })
     cliente = nuevo
     if (!cliente) return [409, { mensaje: 'Ese correo ya está registrado. Inicia sesión.' }]
   } else if (!cliente || !timingSafeEqual(hash, Buffer.from(cliente.hash, 'hex'))) {
@@ -200,10 +205,10 @@ createServer(async (req, res) => {
       return reply(res, 401, { mensaje: 'Acceso de administración no válido.' })
     }
     if (listaAdmin) {
-      const filas = await query(`SELECT ${cita}, COALESCE(c.nombre, s.nombreRegistrado) AS nombre, c.correo ${origenCita}
+      const filas = await query(`SELECT ${cita}, COALESCE(c.nombre, s.nombreRegistrado) AS nombre, c.correo, c.telefono ${origenCita}
         LEFT JOIN dbo.Clientes c ON c.id = s.clienteId ORDER BY s.fecha, s.hora`)
-      const citas = filas.map(({ nombre, correo, ...solicitud }) => ({
-        ...solicitud, cliente: nombre ? { nombre, correo } : null
+      const citas = filas.map(({ nombre, correo, telefono, ...solicitud }) => ({
+        ...solicitud, cliente: nombre ? { nombre, correo, telefono } : null
       }))
       return reply(res, 200, citas)
     }

@@ -110,7 +110,7 @@
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/RegistroCliente" },
-              "example": { "nombre": "Cliente de ejemplo", "correo": "cliente@example.test", "clave": "clave-simulada-123" }
+              "example": { "nombre": "Cliente de ejemplo", "telefono": "+591 70000000", "correo": "cliente@example.test", "clave": "clave-simulada-123" }
             }
           }
         },
@@ -508,7 +508,10 @@
       "RegistroCliente": {
         "allOf": [
           { "$ref": "#/components/schemas/CredencialesCliente" },
-          { "type": "object", "required": ["nombre"], "properties": { "nombre": { "type": "string", "minLength": 2, "maxLength": 100 } } }
+          { "type": "object", "required": ["nombre"], "properties": {
+            "nombre": { "type": "string", "minLength": 2, "maxLength": 100 },
+            "telefono": { "type": "string", "maxLength": 25, "description": "Opcional, de 7 a 15 dígitos con prefijo internacional opcional." }
+          } }
         ]
       },
       "CredencialesAdmin": {
@@ -582,7 +585,7 @@
             "properties": {
               "cliente": {
                 "type": ["object", "null"], "required": ["nombre", "correo"],
-                "properties": { "nombre": { "type": "string" }, "correo": { "type": ["string", "null"], "format": "email" } }
+                "properties": { "nombre": { "type": "string" }, "correo": { "type": ["string", "null"], "format": "email" }, "telefono": { "type": ["string", "null"] } }
               }
             }
           }

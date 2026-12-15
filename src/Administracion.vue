@@ -26,10 +26,13 @@ const visibles = computed(() => citas.value.filter(cita =>
   filtro.value === 'todas' || cita.estado === filtro.value))
 const canceladas = computed(() => citas.value.filter(cita => cita.estado === 'cancelada').length)
 let canal
+let intervalo
+const sinConexion = ref(false)
 let revisionCitas = 0
 let actualizando = false
 
 function salir() {
+  sinConexion.value = false
   revisionCitas++
   clave.value = ''
   entrada.value = ''
@@ -83,6 +86,7 @@ function cargar() {
     const acceso = clave.value || (modoAcceso.value === 'clave' ? entrada.value.trim() :
       (await ingresarAdmin({ correo: correo.value, clave: entrada.value })).token)
     citas.value = await listarCitasAdmin(acceso)
+    sinConexion.value = false
     clave.value = acceso
     entrada.value = ''
   })
@@ -94,8 +98,12 @@ async function actualizarAutomaticamente() {
   actualizando = true
   try {
     const datos = await listarCitasAdmin(clave.value)
-    if (revision === revisionCitas) citas.value = datos
+    if (revision === revisionCitas) {
+      citas.value = datos
+      sinConexion.value = false
+    }
   } catch (error) {
+    if (revision === revisionCitas) sinConexion.value = true
     if (revision === revisionCitas && error.response?.status === 401) {
       salir()
       mensaje.value = 'La sesión de administración venció. Ingresa de nuevo.'
@@ -106,6 +114,9 @@ async function actualizarAutomaticamente() {
 }
 
 onMounted(() => {
+  intervalo = window.setInterval(() => {
+    if (!document.hidden) actualizarAutomaticamente()
+  }, 10000)
   window.addEventListener('focus', actualizarAutomaticamente)
   if (typeof BroadcastChannel === 'function') {
     canal = new BroadcastChannel(canalCitas)
@@ -114,6 +125,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.clearInterval(intervalo)
   window.removeEventListener('focus', actualizarAutomaticamente)
   canal?.close()
 })
@@ -265,6 +277,7 @@ async function cerrar() {
             </select>
           </label>
           <div class="admin-acciones">
+            <span v-if="sinConexion" role="status">No se pudieron actualizar las citas. Reintentando…</span>
             <button class="outline-button" :disabled="ocupado" @click="cargar()">Actualizar</button>
             <button :disabled="ocupado" @click="creando = !creando; nuevaCuenta = { correo: '', clave: '' }">
               {{ creando ? 'Cerrar formulario' : 'Crear administrador' }}
@@ -289,7 +302,11 @@ async function cerrar() {
             <h2>{{ cita.servicio }}</h2>
             <p>{{ cita.fecha }} · {{ cita.hora }} (La Paz)</p>
             <p>Folio: <strong>{{ cita.id }}</strong></p>
-            <p v-if="cita.cliente"><strong>{{ cita.cliente.nombre }}</strong><template v-if="cita.cliente.correo"><br>{{ cita.cliente.correo }}</template></p>
+            <p v-if="cita.cliente" style="overflow-wrap: anywhere">
+              <strong>{{ cita.cliente.nombre }}</strong>
+              <br>Teléfono: {{ cita.cliente.telefono || 'No registrado' }}
+              <br>Correo: {{ cita.cliente.correo || 'No registrado' }}
+            </p>
             <p v-else>Sin cliente asociado</p>
             <form v-if="edicion?.id === cita.id" @submit.prevent="guardarEdicion">
               <label>Servicio

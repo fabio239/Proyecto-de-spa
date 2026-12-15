@@ -9,6 +9,14 @@ En Windows, con Node.js, Windows PowerShell y SQL Server LocalDB instalados, eje
 - `npm.cmd run api`: API REST en el puerto 3001. Crea e inicializa la base si todavía no existe.
 - `npm.cmd run dev`: aplicación Vue en la dirección que indica Vite.
 
+## Volver a ver las citas después de apagar el equipo
+
+Abre [Iniciar-Spa-Internet.cmd](./Iniciar-Spa-Internet.cmd) desde la misma cuenta de Windows que creó la base. Inicia la API, Vite y el proxy de Docker; si hace falta, renueva el túnel y publica su dirección en GitHub. Si cambia la dirección, espera a que termine GitHub Pages. Sin conexión a Internet puedes usar [Iniciar-Spa.cmd](./Iniciar-Spa.cmd) y la [página local](http://127.0.0.1:5173/#/cuenta).
+
+En **Mi cuenta**, inicia sesión con el mismo correo y contraseña. **Mis citas** consulta las reservas guardadas en SQL Server, incluidas las canceladas. La página no conserva tu contraseña ni tu sesión al cerrarse. Una cuenta nueva no puede consultar las citas de otra. Las citas sin cuenta siguen disponibles por folio y en Administración.
+
+La laptop debe estar encendida para recibir reservas. Mientras esté abierta la ventana del iniciador, si el proveedor cambia el dominio del túnel, se comprueba la nueva dirección y se publica únicamente el cambio de `conexion-spa.txt` en GitHub. Usa `node iniciar-internet.js` para iniciar una sola vez sin seguir los cambios. Docker reenvía las solicitudes a Windows, pero no almacena las citas. Para verificar la persistencia tras reiniciar la API, ejecuta `node --test tests/persistencia.test.js` con LocalDB y el puerto 31984 libre. La prueba crea y retira su propia base temporal.
+
 ## Referencia de la API
 
 Después de iniciar sesión en Administración, **Documentación API** abre un explorador con operaciones, parámetros, ejemplos y códigos HTTP. El [contrato OpenAPI 3.1](./src/openapi.json) se puede descargar desde el explorador e importar en herramientas de documentación o pruebas. Desde el explorador solo se ejecutan consultas de lectura: salud, catálogo, agenda y disponibilidad.
@@ -41,7 +49,7 @@ El catálogo, el registro, el inicio de sesión y ambos paneles usan SQL Server.
 
 Las fotografías de la galería, las tarjetas de experiencias y el catálogo son imágenes ilustrativas generadas, al igual que la composición animada de la portada. No son fotografías de Casa Grande Hotel.
 
-Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB=true`: permite probar el catálogo, las citas por folio y las respuestas de Lucía. En **Registrarse** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. Las cuentas y los datos de prueba quedan en el navegador; no se publica el panel ni la documentación administrativa, SQL Server LocalDB ni se hacen llamadas a la IA.
+Para compilar: `npm.cmd run build`. El modo de demostración sin servidor (`VITE_DEMO_WEB=true`) permite probar el catálogo, las citas por folio y las respuestas de Lucía. En **Mi cuenta** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. En ese modo los datos quedan en el navegador, no se publica el panel ni se hacen llamadas a la IA.
 
 ### Guardar las citas del sitio público
 
@@ -49,4 +57,4 @@ Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB
 2. En ese servidor, configura `SPA_WEB_ORIGINS=https://fabio239.github.io` (orígenes exactos, separados por comas si hay más de uno). Si el panel local usará directamente la misma API por HTTPS, agrega también su origen, por ejemplo `http://localhost:5173`, y configura su `VITE_API_URL` con esa dirección.
 3. Configura la variable de repositorio `SPA_API_URL` con la URL HTTPS del servicio REST y vuelve a ejecutar **Publicar sitio del spa**. GitHub Pages usará la API en vez del simulador, sin incluir el panel privado.
 
-Si `SPA_API_URL` no está configurada, GitHub Pages conserva el modo demo. Esas citas de navegador no se migran automáticamente a SQL Server. En la versión conectada, las solicitudes se confirman al guardar en SQL Server y el panel se actualiza al volver a la pestaña o al recibir el aviso de una reserva de la aplicación local en el mismo origen.
+Si `SPA_API_URL` no está configurada, GitHub Pages usa la dirección de [conexion-spa.txt](./conexion-spa.txt). Solo si ambas están vacías se publica la demo sin servidor. Las citas de esa demo no se migran automáticamente a SQL Server. En la versión conectada, las solicitudes se confirman al guardar en SQL Server y el panel visible se actualiza automáticamente.

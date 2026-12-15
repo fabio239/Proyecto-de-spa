@@ -109,6 +109,7 @@ async function reservar() {
       <p><RouterLink :to="{ path: '/consultar', query: { folio: registro.id } }">Consultar o cancelar esta solicitud</RouterLink></p>
       <p v-if="esDemoWeb">Esta solicitud quedó en la demo de este navegador. No se envió al panel de Administración.</p>
       <p v-else>La solicitud se guardó y ya está disponible en Administración.</p>
+      <p v-if="clienteActual !== demoCliente"><RouterLink to="/cuenta">Ver mis citas</RouterLink> · Puedes volver con tu correo y contraseña, sin recordar el folio.</p>
       <p>Esta cita es simulada y no se envía al hotel.</p>
       <RouterLink class="button" to="/servicios">Volver al catálogo</RouterLink>
     </div>
@@ -123,6 +124,7 @@ async function reservar() {
       <form @submit.prevent="reservar">
         <fieldset :disabled="enviando">
           <legend>Datos de la cita</legend>
+          <RouterLink v-if="clienteActual !== demoCliente" to="/cuenta">Ver mis citas guardadas</RouterLink>
           <label>Teléfono de contacto (opcional)
             <input v-model.trim="telefono" type="tel" autocomplete="tel" maxlength="25" placeholder="+591 70000000">
           </label>

@@ -152,6 +152,21 @@
       }
     },
     "/solicitudes": {
+      "get": {
+        "tags": ["Citas"],
+        "operationId": "obtenerMisCitas",
+        "summary": "Consultar mis citas",
+        "description": "Devuelve solo las citas de la sesión autenticada, incluidas las pasadas y canceladas, ordenadas por fecha descendente.",
+        "security": [{ "Cliente": [] }],
+        "responses": {
+          "200": {
+            "description": "Citas de la cuenta actual.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Cita" } } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutorizado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
       "post": {
         "tags": ["Citas"],
         "operationId": "crearSolicitud",

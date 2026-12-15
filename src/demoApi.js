@@ -80,6 +80,12 @@ export async function demoApi(config) {
     return responder(turno, 201)
   }
   const citas = leer('citas')
+  if (url === '/solicitudes' && method === 'get') {
+    if (!cliente) return error(401, 'Inicia sesión para ver tus citas.')
+    return responder(citas.filter(cita => cita.cliente?.id === cliente.id)
+      .map(({ id, servicioId, servicio, fecha, hora, estado }) => ({ id, servicioId, servicio, fecha, hora, estado }))
+      .sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)))
+  }
   const libres = ({ servicioId, fecha }) => {
     const { fechaMinima, fechaMaxima } = agenda()
     if (!servicios.some(servicio => servicio.id === servicioId) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||

@@ -168,7 +168,7 @@ createServer(async (req, res) => {
     '/servicios': 'GET',
     '/agenda': 'GET',
     '/disponibilidad': 'GET',
-    '/solicitudes': 'POST',
+    '/solicitudes': 'GET, POST',
     '/clientes': 'POST',
     '/clientes/sesion': 'POST'
   }
@@ -196,6 +196,14 @@ createServer(async (req, res) => {
   }
   try {
     if (pathname === '/salud') return reply(res, 200, { estado: 'operativo', alcance: 'http' })
+    if (pathname === '/solicitudes' && req.method === 'GET') {
+      const sesion = await sesionCliente(req)
+      if (!sesion) return reply(res, 401, { mensaje: 'Inicia sesión para ver tus citas.' })
+      const historial = await query(`SELECT ${cita} ${origenCita}
+        WHERE s.clienteId = @clienteId ORDER BY s.fecha DESC, s.hora DESC, s.id`,
+        { clienteId: sesion.clienteId })
+      return reply(res, 200, historial)
+    }
     if (chat && req.method === 'GET') {
       const acceso = await accesoAsistente(req)
       if (!acceso) return reply(res, 401, { mensaje: 'No se pudo abrir la conversación.' })

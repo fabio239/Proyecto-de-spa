@@ -29,6 +29,13 @@ export function probarConsulta(path, { signal, params } = {}) {
 }
 export const obtenerServicios = async () => (await api.get('/servicios')).data
 export const obtenerAgenda = async () => (await api.get('/agenda')).data
+export async function obtenerMisCitas(token) {
+  const { data } = await api.get('/solicitudes', {
+    headers: { Authorization: 'Bearer ' + token }, timeout: 30000
+  })
+  if (!Array.isArray(data)) throw new Error('Respuesta de historial no válida')
+  return data
+}
 export const obtenerHoras = async (servicioId, fecha, signal) => (
   await api.get('/disponibilidad', { params: { servicioId, fecha }, signal })
 ).data.horas

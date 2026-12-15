@@ -2,6 +2,7 @@ import axios from 'axios'
 import { demoApi } from './demoApi'
 
 export const esDemoWeb = import.meta.env.VITE_DEMO_WEB === 'true'
+export const canalCitas = 'calacoto-citas-registradas'
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api', timeout: 8000,
   ...(esDemoWeb && { adapter: demoApi })
@@ -17,7 +18,7 @@ export const obtenerHoras = async (servicioId, fecha, signal) => (
   await api.get('/disponibilidad', { params: { servicioId, fecha }, signal })
 ).data.horas
 export const enviarSolicitud = async (solicitud, token) => (
-  await api.post('/solicitudes', solicitud, { headers: { Authorization: 'Bearer ' + token } })
+  await api.post('/solicitudes', solicitud, { headers: { Authorization: 'Bearer ' + token }, timeout: 30000 })
 ).data
 export const accederCliente = async (datos, registro) => (
   await api.post(registro ? '/clientes' : '/clientes/sesion', datos)

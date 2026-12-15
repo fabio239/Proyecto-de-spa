@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { consultasDePrueba, esDemoWeb, probarConsulta } from './api'
+import { consultasDePrueba, probarConsulta } from './api'
+import archivoContrato from './openapi.json?url'
 
-const archivoContrato = import.meta.env.BASE_URL + 'openapi.json'
 const contrato = shallowRef(null)
 const errorContrato = ref(false)
 const busqueda = ref('')
@@ -209,9 +209,8 @@ onBeforeUnmount(() => {
       </div>
       <aside class="docs-entorno" aria-label="Entorno de pruebas">
         <span class="eyebrow">ENTORNO ACTUAL</span>
-        <strong><span class="docs-indicador" aria-hidden="true"></span>{{ esDemoWeb ? 'Simulador web' : 'Servidor REST' }}</strong>
-        <p v-if="esDemoWeb">Las pruebas se ejecutan en tu navegador. No se envían al servidor SQL.</p>
-        <code v-else>{{ servidor }}</code>
+        <strong><span class="docs-indicador" aria-hidden="true"></span>Servidor REST</strong>
+        <code>{{ servidor }}</code>
         <div v-if="contrato" class="docs-version">
           <span>API {{ contrato.info.version }}</span><span>OpenAPI {{ contrato.openapi }}</span>
         </div>
@@ -323,7 +322,7 @@ onBeforeUnmount(() => {
               <span class="docs-salida-codigo" :data-error="(resultado?.codigo ?? Number(ejemploElegido?.codigo)) >= 400">
                 {{ resultado ? (resultado.codigo ? `HTTP ${resultado.codigo}` : 'Sin conexión') : `HTTP ${ejemploElegido?.codigo}` }}
               </span>
-              <span v-if="resultado" class="docs-tipo-salida">{{ resultado.duracion }} ms{{ esDemoWeb ? ' · Simulación' : '' }}</span>
+              <span v-if="resultado" class="docs-tipo-salida">{{ resultado.duracion }} ms</span>
               <span v-else class="docs-tipo-salida">Ejemplo del contrato</span>
             </div>
             <button v-if="textoSalida" type="button" class="docs-copiar" @click="copiarSalida">Copiar JSON</button>

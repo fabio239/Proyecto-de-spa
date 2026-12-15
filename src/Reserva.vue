@@ -1,7 +1,7 @@
 ﻿<script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { enviarSolicitud, esDemoWeb, obtenerAgenda, obtenerHoras, obtenerServicios } from './api'
+import { canalCitas, enviarSolicitud, esDemoWeb, obtenerAgenda, obtenerHoras, obtenerServicios } from './api'
 import { demoCliente } from './demoApi'
 import CuentaCliente from './CuentaCliente.vue'
 import { clienteActual } from './sesionCliente'
@@ -76,6 +76,11 @@ async function reservar() {
   } finally {
     enviando.value = false
   }
+  if (registro.value && !esDemoWeb && typeof BroadcastChannel === 'function') {
+    const canal = new BroadcastChannel(canalCitas)
+    canal.postMessage('registrada')
+    canal.close()
+  }
 }
 </script>
 
@@ -85,6 +90,7 @@ async function reservar() {
       <p class="eyebrow">RESERVAS</p>
       <h1>Solicita una cita</h1>
       <p>Elige tu experiencia y consulta los horarios disponibles en La Paz.</p>
+      <p v-if="esDemoWeb">Modo demo: las solicitudes se guardan solo en este navegador y no aparecen en Administración.</p>
     </div>
 
     <div v-if="errorCarga" class="card" role="alert">
@@ -99,7 +105,9 @@ async function reservar() {
       <p>Folio: <strong>{{ registro.id }}</strong></p>
       <p>Cliente: <strong>{{ clienteActual.nombre }}</strong></p>
       <p><RouterLink :to="{ path: '/consultar', query: { folio: registro.id } }">Consultar o cancelar esta solicitud</RouterLink></p>
-      <p>Esta solicitud es simulada y no se envía al hotel.</p>
+      <p v-if="esDemoWeb">Esta solicitud quedó en la demo de este navegador. No se envió al panel de Administración.</p>
+      <p v-else>La solicitud se guardó y ya está disponible en Administración.</p>
+      <p>Esta cita es simulada y no se envía al hotel.</p>
       <RouterLink class="button" to="/servicios">Volver al catálogo</RouterLink>
     </div>
     <div v-else-if="!clienteActual" class="confirmation">

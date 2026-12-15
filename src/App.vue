@@ -11,7 +11,6 @@ import { clienteActual } from './sesionCliente'
       <RouterLink to="/" exact-active-class="active">Inicio</RouterLink>
       <RouterLink to="/servicios">Servicios</RouterLink>
       <RouterLink to="/asistente">Asistente IA</RouterLink>
-      <RouterLink to="/api-docs">API</RouterLink>
       <RouterLink to="/cuenta">{{ clienteActual && clienteActual !== demoCliente ? 'Mi cuenta' : 'Registrarse' }}</RouterLink>
       <RouterLink class="nav-cita" to="/cita">Solicitar cita <span aria-hidden="true">↗</span></RouterLink>
     </div>

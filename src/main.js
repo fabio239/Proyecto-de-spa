@@ -16,8 +16,7 @@ const router = createRouter({ history: createWebHashHistory(), routes: [
   { path: '/consultar', component: ConsultarCita },
   { path: '/asistente', component: Asistente },
   { path: '/cuenta', component: RegistroCliente },
-  { path: '/api-docs', component: () => import('./ApiDocs.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
-], scrollBehavior: () => ({ top: 0 }) })
+], scrollBehavior: to => to.hash ? { el: to.hash, top: 16 } : { top: 0 } })
 
 createApp(App).use(router).mount('#app')

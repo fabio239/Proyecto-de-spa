@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { cancelarCitaAdmin, cerrarSesionAdmin, crearCuentaAdmin, editarCitaAdmin,
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
+import { canalCitas, cancelarCitaAdmin, cerrarSesionAdmin, crearCuentaAdmin, editarCitaAdmin,
   eliminarCitaAdmin, ingresarAdmin, listarCitasAdmin, obtenerAgenda, obtenerServicios } from './api'
 
 const entrada = ref('')
@@ -13,6 +13,8 @@ const mensaje = ref('')
 const exito = ref('')
 const modoAcceso = ref('cuenta')
 const correo = ref('')
+const ApiDocs = defineAsyncComponent(() => import('./ApiDocs.vue'))
+const mostrarApi = ref(false)
 const clavePrivada = ref('')
 const creando = ref(false)
 const nuevaCuenta = ref({ correo: '', clave: '' })
@@ -23,6 +25,7 @@ const horas = ['10:00', '12:00', '15:00', '17:00']
 const visibles = computed(() => citas.value.filter(cita =>
   filtro.value === 'todas' || cita.estado === filtro.value))
 const canceladas = computed(() => citas.value.filter(cita => cita.estado === 'cancelada').length)
+let canal
 
 function salir() {
   clave.value = ''
@@ -35,6 +38,7 @@ function salir() {
   exito.value = ''
   edicion.value = null
   creando.value = false
+  mostrarApi.value = false
   nuevaCuenta.value = { correo: '', clave: '' }
 }
 
@@ -46,15 +50,18 @@ function cambiarAcceso(modo) {
   exito.value = ''
 }
 
-async function ejecutar(accion) {
+async function ejecutar(accion, enSegundoPlano = false) {
   if (ocupado.value) return
   ocupado.value = true
-  mensaje.value = ''
-  exito.value = ''
+  if (!enSegundoPlano) {
+    mensaje.value = ''
+    exito.value = ''
+  }
   try {
     await accion()
   } catch (error) {
     if (error.response?.status === 401) salir()
+    else if (enSegundoPlano) return
     const respuesta = error.response?.data?.mensaje
     if (modoAcceso.value === 'crear' && (!error.response || error.response.status >= 500)) {
       mensaje.value = 'No se recibió la confirmación. Antes de volver a crear la cuenta, intenta iniciar sesión con el correo y la contraseña que elegiste.'
@@ -70,15 +77,32 @@ async function ejecutar(accion) {
   }
 }
 
-function cargar() {
+function cargar(enSegundoPlano = false) {
   return ejecutar(async () => {
     const acceso = clave.value || (modoAcceso.value === 'clave' ? entrada.value.trim() :
       (await ingresarAdmin({ correo: correo.value, clave: entrada.value })).token)
     citas.value = await listarCitasAdmin(acceso)
     clave.value = acceso
     entrada.value = ''
-  })
+  }, enSegundoPlano)
 }
+
+function actualizarAutomaticamente() {
+  if (clave.value && !edicion.value && !pendiente.value && !creando.value) void cargar(true)
+}
+
+onMounted(() => {
+  window.addEventListener('focus', actualizarAutomaticamente)
+  if (typeof BroadcastChannel === 'function') {
+    canal = new BroadcastChannel(canalCitas)
+    canal.addEventListener('message', actualizarAutomaticamente)
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', actualizarAutomaticamente)
+  canal?.close()
+})
 
 function confirmar(folio) {
   return ejecutar(async () => {
@@ -198,10 +222,20 @@ async function cerrar() {
         </form>
       </section>
 
+      <section v-else-if="mostrarApi" aria-label="Documentación de la API">
+        <div class="admin-encabezado">
+          <button class="outline-button" type="button" @click="mostrarApi = false">Volver a citas</button>
+          <button class="outline-button" type="button" :disabled="ocupado" @click="cerrar">Cerrar sesión</button>
+        </div>
+        <ApiDocs />
+      </section>
       <section v-else aria-labelledby="titulo-admin">
         <div class="admin-encabezado">
           <h1 id="titulo-admin">Administración de citas</h1>
-          <button class="outline-button" type="button" :disabled="ocupado" @click="cerrar">Cerrar sesión</button>
+          <div class="admin-acciones">
+            <button class="outline-button" type="button" @click="mostrarApi = true">Documentación API</button>
+            <button class="outline-button" type="button" :disabled="ocupado" @click="cerrar">Cerrar sesión</button>
+          </div>
         </div>
         <dl class="admin-resumen">
           <div><dt>Total de citas</dt><dd>{{ citas.length }}</dd></div>
@@ -217,7 +251,7 @@ async function cerrar() {
             </select>
           </label>
           <div class="admin-acciones">
-            <button class="outline-button" :disabled="ocupado" @click="cargar">Actualizar</button>
+            <button class="outline-button" :disabled="ocupado" @click="cargar()">Actualizar</button>
             <button :disabled="ocupado" @click="creando = !creando; nuevaCuenta = { correo: '', clave: '' }">
               {{ creando ? 'Cerrar formulario' : 'Crear administrador' }}
             </button>

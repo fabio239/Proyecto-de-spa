@@ -14,6 +14,7 @@ const { values } = parseArgs({ options: {
   'init-db': { type: 'boolean' }
 } })
 const derivarClave = promisify(scrypt)
+const origenesWeb = new Set((process.env.SPA_WEB_ORIGINS ?? '').split(',').map(origen => origen.trim()).filter(Boolean))
 const adminKey = process.env.SPA_ADMIN_KEY || await readFile('.admin-key', 'utf8')
   .then(value => value.trim())
   .catch(error => {
@@ -143,6 +144,12 @@ async function guardarSolicitud({ servicioId, fecha, hora, referencia, clienteId
 createServer(async (req, res) => {
   const solicitudId = randomUUID()
   res.setHeader('X-Request-Id', solicitudId)
+  const origenPermitido = origenesWeb.has(req.headers.origin)
+  if (origenesWeb.size) res.setHeader('Vary', 'Origin')
+  if (origenPermitido) {
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin)
+    res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After')
+  }
   let url
   try {
     url = new URL(req.url, 'http://localhost')
@@ -170,6 +177,13 @@ createServer(async (req, res) => {
     adminAccion === 'eliminar' ? 'DELETE' : adminFolio ? 'PATCH, DELETE' :
     folio ? 'GET, DELETE' : Object.hasOwn(methods, pathname) ? methods[pathname] : null
   if (!allowed) return reply(res, 404, { mensaje: 'Ruta no encontrada.' })
+  if (req.method === 'OPTIONS' && origenPermitido && allowed.split(', ').includes(req.headers['access-control-request-method'])) {
+    res.writeHead(204, {
+      'Access-Control-Allow-Methods': allowed,
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Guest-Token'
+    })
+    return res.end()
+  }
   if (!allowed.split(', ').includes(req.method)) {
     res.setHeader('Allow', allowed)
     return reply(res, 405, { mensaje: 'Método no permitido.' })

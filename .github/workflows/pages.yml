@@ -1,4 +1,4 @@
-name: Publicar demo del spa
+name: Publicar sitio del spa
 
 on:
   push:
@@ -29,7 +29,9 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_DEMO_WEB: 'true'
+          VITE_PUBLIC_WEB: 'true'
+          VITE_API_URL: ${{ vars.SPA_API_URL }}
+          VITE_DEMO_WEB: ${{ vars.SPA_API_URL == '' && 'true' || 'false' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_attempt }}

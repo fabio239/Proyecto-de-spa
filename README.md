@@ -11,11 +11,11 @@ En Windows, con Node.js, Windows PowerShell y SQL Server LocalDB instalados, eje
 
 ## Referencia de la API
 
-La opción **API** del menú (`/#/api-docs`) abre un explorador con operaciones, parámetros, ejemplos y códigos HTTP. El [contrato OpenAPI 3.1](./public/openapi.json) se puede descargar e importar en herramientas de documentación o pruebas. Desde el explorador solo se ejecutan consultas de lectura: salud, catálogo, agenda y disponibilidad.
+Después de iniciar sesión en Administración, **Documentación API** abre un explorador con operaciones, parámetros, ejemplos y códigos HTTP. El [contrato OpenAPI 3.1](./src/openapi.json) se puede descargar desde el explorador e importar en herramientas de documentación o pruebas. Desde el explorador solo se ejecutan consultas de lectura: salud, catálogo, agenda y disponibilidad.
 
 Con el servidor local iniciado, `curl.exe -i http://127.0.0.1:3001/salud` verifica que responde por HTTP, no el estado de SQL Server. Cada respuesta de la API incluye `X-Request-Id`. Los errores conservan `mensaje` y agregan `codigo` y `solicitudId` para encontrarlos en los registros.
 
-En GitHub Pages el explorador usa el **simulador web**; esa publicación no aloja la API REST ni se conecta a tu copia de SQL Server. El contrato descargable describe el servidor REST local.
+El explorador no es parte del sitio público. El contrato descargable describe el servidor REST local.
 
 ## Administración
 
@@ -41,4 +41,12 @@ El catálogo, el registro, el inicio de sesión y ambos paneles usan SQL Server.
 
 Las fotografías de la galería, las tarjetas de experiencias y el catálogo son imágenes ilustrativas generadas, al igual que la composición animada de la portada. No son fotografías de Casa Grande Hotel.
 
-Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB=true`: permite probar el catálogo, las citas por folio, la referencia de la API y las respuestas de Lucía. En **Registrarse** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. Las cuentas y los datos de prueba quedan en el navegador; no se publica el panel de administración, SQL Server LocalDB ni se hacen llamadas a la IA. Para publicar la versión completa, hospeda la API y SQL Server por separado y configura `VITE_API_URL` con la dirección HTTPS de la API.
+Para compilar: `npm.cmd run build`. La demostración pública usa `VITE_DEMO_WEB=true`: permite probar el catálogo, las citas por folio y las respuestas de Lucía. En **Registrarse** se puede crear una cuenta de prueba con datos ficticios, o continuar desde la reserva como cliente de prueba sin registrarse. Las cuentas y los datos de prueba quedan en el navegador; no se publica el panel ni la documentación administrativa, SQL Server LocalDB ni se hacen llamadas a la IA.
+
+### Guardar las citas del sitio público
+
+1. Aloja la API con HTTPS en un servidor que pueda conectarse al SQL Server del panel de Administración. Configura la conexión en el servidor mediante `SPA_SQL_CONNECTION`, nunca en GitHub Pages.
+2. En ese servidor, configura `SPA_WEB_ORIGINS=https://fabio239.github.io` (orígenes exactos, separados por comas si hay más de uno). Si el panel local usará directamente la misma API por HTTPS, agrega también su origen, por ejemplo `http://localhost:5173`, y configura su `VITE_API_URL` con esa dirección.
+3. Configura la variable de repositorio `SPA_API_URL` con la URL HTTPS del servicio REST y vuelve a ejecutar **Publicar sitio del spa**. GitHub Pages usará la API en vez del simulador, sin incluir el panel privado.
+
+Si `SPA_API_URL` no está configurada, GitHub Pages conserva el modo demo. Esas citas de navegador no se migran automáticamente a SQL Server. En la versión conectada, las solicitudes se confirman al guardar en SQL Server y el panel se actualiza al volver a la pestaña o al recibir el aviso de una reserva de la aplicación local en el mismo origen.

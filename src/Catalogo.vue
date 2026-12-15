@@ -1,8 +1,10 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { obtenerServicios } from './api'
+import InformacionSpa from './InformacionSpa.vue'
 import ServicioCard from './ServicioCard.vue'
 
+const fotos = import.meta.env.BASE_URL
 const servicios = ref([])
 const estado = ref('cargando')
 
@@ -38,6 +40,33 @@ onMounted(cargar)
       <p class="catalogo-credito">Imágenes ilustrativas.</p>
     </template>
   </section>
+
+  <InformacionSpa />
+
+  <section class="referencias-spa" aria-labelledby="titulo-referencias">
+    <h2 id="titulo-referencias">La página en movimiento</h2>
+    <div class="grid">
+      <article class="card referencia">
+        <img :src="fotos + 'spa-ambiental.jpg'" alt="Sala de masaje con luz cálida" width="960" height="540" loading="lazy">
+        <div>
+          <h3>Galería de fotos del spa</h3>
+          <RouterLink class="secondary-link" :to="{ path: '/', hash: '#galeria-spa' }">Ver el carrusel</RouterLink>
+          <a class="secondary-link" href="https://www.facebook.com/reel/1172323829103592" target="_blank" rel="noopener noreferrer">Ver reel de la galería <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+      <article class="card referencia">
+        <div class="referencia-ritual" aria-hidden="true">
+          <img :src="fotos + 'ritual-piedras.png'" alt="" width="512" height="384" loading="lazy">
+        </div>
+        <div>
+          <h3>Una pausa, a tu ritmo</h3>
+          <RouterLink class="secondary-link" :to="{ path: '/', hash: '#ritual-spa' }">Ver la caída de las piedras</RouterLink>
+          <a class="secondary-link" href="https://www.facebook.com/reel/2542547099490019" target="_blank" rel="noopener noreferrer">Ver reel de la animación <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </div>
+    <p>Los reels son referencias de diseño, no videos de las instalaciones del spa.</p>
+  </section>
 </template>
 
 <style scoped>
@@ -66,6 +95,15 @@ onMounted(cargar)
 .catalogo-credito { margin: .85rem 0 0; color: #43594c; font-size: .84rem; }
 .catalogo-estado { margin: 1.5rem 0 0; padding: 1.25rem; border: 1px solid #d6d9c9; border-radius: .8rem; background: #fcfaf3; }
 .catalogo-estado p { margin: 0 0 .75rem; }
+.referencias-spa { margin: 0 0 3rem; }
+.referencias-spa > p { color: #43594c; font-size: .9rem; }
+.referencia { padding: 0; overflow: hidden; }
+.referencia > img, .referencia-ritual { width: 100%; height: clamp(9rem, 24vw, 15rem); }
+.referencia > img { display: block; object-fit: cover; }
+.referencia-ritual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #607661, #19352c); }
+.referencia-ritual img { width: auto; height: 95%; max-width: 100%; object-fit: contain; }
+.referencia > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; padding: 1.15rem; }
+.referencia h3 { width: 100%; margin: 0; font: 1.45rem Georgia, serif; }
 @media (max-width: 42rem) {
   .catalogo-encabezado { grid-template-columns: 1fr; }
 }

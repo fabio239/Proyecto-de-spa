@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import Asistente from './Asistente.vue'
 import GaleriaSpa from './GaleriaSpa.vue'
+import InformacionSpa from './InformacionSpa.vue'
 import RitualSpa from './RitualSpa.vue'
 import { experiencias } from './experiencias'
 
@@ -23,7 +24,7 @@ function alternarExperiencia(id) {
         <RouterLink class="secondary-link" to="/cita">Solicitar cita</RouterLink>
       </div>
     </div>
-    <GaleriaSpa />
+    <GaleriaSpa id="galeria-spa" />
   </section>
 
   <section class="home-experiences" aria-labelledby="titulo-experiencias">
@@ -61,20 +62,8 @@ function alternarExperiencia(id) {
     <p class="nota-fotos">Imágenes ilustrativas.</p>
   </section>
 
-  <RitualSpa />
-
-  <section class="spa-info" aria-labelledby="titulo-spa">
-    <div>
-      <h2 id="titulo-spa">Bienestar en Calacoto</h2>
-      <p>El centro de bienestar de Casa Grande Hotel, en la zona sur de La Paz, inspira las experiencias de esta página. Además de la sala de masajes, el sauna seco y de vapor y la piscina interior, el hotel cuenta con jacuzzi, vestuarios y gimnasio.</p>
-    </div>
-    <div class="spa-visita">
-      <h3>Antes de tu visita</h3>
-      <p><strong>Calle 16 N.º 8009</strong><br>Zona Calacoto, La Paz</p>
-      <p>Las citas de esta web son simuladas. Consulta con el hotel los horarios, precios y reservas reales.</p>
-      <a class="secondary-link" href="https://www.casa-grande-hotel.com/es/amenities/">Ver servicios oficiales del hotel <span aria-hidden="true">↗</span></a>
-    </div>
-  </section>
+  <RitualSpa id="ritual-spa" />
+  <InformacionSpa class="spa-info" />
 
   <section class="home-manage">
     <div><h2>¿Ya tienes un folio?</h2><p>Consulta o cancela tu solicitud simulada.</p></div>
@@ -107,7 +96,7 @@ function alternarExperiencia(id) {
 .hero-actions .button { padding-inline: 1.15rem; border-radius: 999px; }
 .hero-actions .secondary-link { text-underline-offset: .32rem; }
 .home-experiences { padding: clamp(2.5rem, 5.5vw, 4.1rem) 0; }
-.experience-heading h2, .spa-info h2 { letter-spacing: -.035em; }
+.experience-heading h2 { letter-spacing: -.035em; }
 .experience-heading, .home-manage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
 .experience { display: flex; flex-direction: column; padding: 0; border-radius: 1rem; transition: border-color 280ms ease, box-shadow 280ms ease; }
 .experience[data-abierta="true"] { border-color: #7b9075; box-shadow: 0 .65rem 1.45rem #20362e18; }
@@ -125,10 +114,6 @@ function alternarExperiencia(id) {
 .detail-toggle { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .6rem; background: #eef0e5; color: #20362e; }
 .detail-toggle span { width: .8em; text-align: center; }
 .nota-fotos { margin: .45rem 0 0; color: #536151; font-size: .82rem; }
-.spa-info { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(1.25rem, 5vw, 4rem); margin-bottom: 2.25rem; padding: clamp(1.35rem, 4vw, 3rem); border-radius: 1rem; background: #e9ecdf; }
-.spa-info h2, .spa-info h3 { margin: 0; }
-.spa-info p { margin: .7rem 0; color: #43594c; }
-.spa-visita { padding-left: clamp(1rem, 3vw, 2rem); border-left: 1px solid #b9c4b4; }
 .home-manage { margin-bottom: 3.75rem; padding: 1.1rem clamp(1rem, 4vw, 2.5rem); border-radius: .8rem; background: #e7ecdd; }
 .home-manage p { margin: .4rem 0; }
 @keyframes revelar-portada {
@@ -172,7 +157,5 @@ function alternarExperiencia(id) {
 }
 @media (max-width: 48rem) {
   .hero { grid-template-columns: 1fr; min-height: 0; }
-  .spa-info { grid-template-columns: 1fr; }
-  .spa-visita { padding: 1rem 0 0; border: 0; border-top: 1px solid #b9c4b4; }
 }
 </style>

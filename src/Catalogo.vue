@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { obtenerServicios } from './api'
 import InformacionSpa from './InformacionSpa.vue'
 import ServicioCard from './ServicioCard.vue'
+import OndasSpa from './OndasSpa.vue'
 
 const fotos = import.meta.env.BASE_URL
 const servicios = ref([])
@@ -22,10 +23,11 @@ onMounted(cargar)
 <template>
   <section class="section catalogo" aria-labelledby="titulo-catalogo">
     <div class="catalogo-encabezado">
+      <OndasSpa />
       <h1 id="titulo-catalogo">Servicios de <em>bienestar</em></h1>
       <p>Las tarifas son de demostración. No se realiza ningún cobro al solicitar una cita.</p>
     </div>
-    <p v-if="estado === 'cargando'" class="catalogo-estado" role="status">Cargando servicios…</p>
+    <p v-if="estado === 'cargando'" class="catalogo-estado" role="status" aria-busy="true">Cargando servicios…</p>
     <div v-else-if="estado === 'error'" class="catalogo-estado">
       <p role="alert">No se pudo cargar el catálogo.</p>
       <button type="button" @click="cargar">Reintentar</button>
@@ -71,6 +73,9 @@ onMounted(cargar)
 
 <style scoped>
 .catalogo-encabezado {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(13rem, .45fr);
   align-items: end;
@@ -80,6 +85,7 @@ onMounted(cargar)
   background: #19352c;
   color: #fffbed;
 }
+.catalogo-encabezado .ondas { z-index: -1; height: 36%; color: #c0d8a1; }
 .catalogo h1 { margin: 0; letter-spacing: -.045em; text-wrap: balance; }
 .catalogo h1 em { color: #e4e8bb; }
 .catalogo-encabezado p { max-width: 30ch; margin: 0; color: #e9eedf; }
@@ -92,6 +98,12 @@ onMounted(cargar)
   list-style: none;
 }
 .catalogo-grid li { min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalogo-grid li { animation: aparecer .5s ease-out backwards; }
+  .catalogo-grid li:nth-child(2) { animation-delay: .09s; }
+  .catalogo-grid li:nth-child(3) { animation-delay: .18s; }
+  .catalogo-grid li:focus-within { animation: none; }
+}
 .catalogo-credito { margin: .85rem 0 0; color: #43594c; font-size: .84rem; }
 .catalogo-estado { margin: 1.5rem 0 0; padding: 1.25rem; border: 1px solid #d6d9c9; border-radius: .8rem; background: #fcfaf3; }
 .catalogo-estado p { margin: 0 0 .75rem; }

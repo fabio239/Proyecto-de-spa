@@ -4,6 +4,7 @@ import Asistente from './Asistente.vue'
 import GaleriaSpa from './GaleriaSpa.vue'
 import InformacionSpa from './InformacionSpa.vue'
 import RitualSpa from './RitualSpa.vue'
+import OndasSpa from './OndasSpa.vue'
 import { experiencias } from './experiencias'
 
 const experienciaAbierta = ref(null)
@@ -15,6 +16,7 @@ function alternarExperiencia(id) {
 
 <template>
   <section class="hero" aria-labelledby="titulo-inicio">
+    <OndasSpa />
     <div class="hero-copy">
       <p class="eyebrow hero-location">CALACOTO, LA PAZ</p>
       <h1 id="titulo-inicio">El descanso<br>también es <em>bienestar.</em></h1>
@@ -75,6 +77,7 @@ function alternarExperiencia(id) {
 
 <style scoped>
 .hero {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   min-height: 29rem;
@@ -86,7 +89,8 @@ function alternarExperiencia(id) {
   color: #19352c;
   box-shadow: 0 1.2rem 3.8rem #2537280d;
 }
-.hero-copy { align-self: center; padding: clamp(1.55rem, 5vw, 4rem); }
+.hero-copy { position: relative; align-self: center; padding: clamp(1.55rem, 5vw, 4rem); padding-bottom: clamp(4rem, 5vw, 5rem); }
+.hero .ondas { width: 47.5%; color: #72855b; }
 .hero-copy > p:not(.eyebrow) { max-width: 37ch; color: #435748; font-size: 1.05rem; }
 .hero h1 { margin: .45em 0 .32em; font-size: clamp(2.6rem, 5.4vw, 5rem); letter-spacing: -.065em; line-height: .98; }
 .hero h1 em { color: #647557; font-weight: inherit; }
@@ -113,6 +117,7 @@ function alternarExperiencia(id) {
 .experience-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: auto; }
 .detail-toggle { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .6rem; background: #eef0e5; color: #20362e; }
 .detail-toggle span { width: .8em; text-align: center; }
+.detail-toggle[aria-expanded="true"] span { rotate: 180deg; }
 .nota-fotos { margin: .45rem 0 0; color: #536151; font-size: .82rem; }
 .home-manage { margin-bottom: 3.75rem; padding: 1.1rem clamp(1rem, 4vw, 2.5rem); border-radius: .8rem; background: #e7ecdd; }
 .home-manage p { margin: .4rem 0; }
@@ -125,6 +130,7 @@ function alternarExperiencia(id) {
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .detail-toggle span { transition: rotate .3s; }
   .hero-copy > * { animation: revelar-portada 570ms cubic-bezier(.2, .7, .24, 1) both; }
   .hero-copy > h1 { animation-delay: 85ms; }
   .hero-copy > p:not(.eyebrow) { animation-delay: 170ms; }
@@ -157,5 +163,6 @@ function alternarExperiencia(id) {
 }
 @media (max-width: 48rem) {
   .hero { grid-template-columns: 1fr; min-height: 0; }
+  .hero .ondas { width: 100%; grid-area: 1 / 1; }
 }
 </style>

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { experiencias } from './experiencias'
 
 const seleccion = ref({ indice: 0, direccion: 1 })
+const intervalo = 5200
 const indice = computed(() => seleccion.value.indice)
 const reproduciendo = ref(false)
 const punteroEnControles = ref(false)
@@ -71,14 +72,15 @@ onUnmounted(() => {
 
 watch([rotando, seleccion], ([activo], _, onCleanup) => {
   if (!activo) return
-  const temporizador = window.setTimeout(() => avanzar(1), 4200)
+  const temporizador = window.setTimeout(() => avanzar(1), intervalo)
   onCleanup(() => window.clearTimeout(temporizador))
 })
 </script>
 
 <template>
   <section class="galeria-spa" aria-label="Galería de fotos del spa" aria-roledescription="carrusel"
-    :data-rotando="rotando" @focusin="pausarAlEnfocar" @focusout="reanudarAlSalir"
+    :data-rotando="rotando" :style="{ '--intervalo': intervalo + 'ms' }"
+    @focusin="pausarAlEnfocar" @focusout="reanudarAlSalir"
     @keydown.left.prevent="avanzar(-1)" @keydown.right.prevent="avanzar(1)">
     <div class="galeria-fotos" :style="{ '--entrada': seleccion.direccion > 0 ? '7%' : '-7%' }"
       @touchstart.passive="iniciarGesto" @touchend.passive="terminarGesto"
@@ -92,6 +94,10 @@ watch([rotando, seleccion], ([activo], _, onCleanup) => {
       </div>
     </div>
     <p class="galeria-credito">Imágenes ilustrativas</p>
+    <div class="galeria-titulo" aria-hidden="true">
+      <span :key="indice">{{ experiencias[indice].nombre }}</span>
+    </div>
+    <div v-if="rotando" :key="indice" class="galeria-tiempo" aria-hidden="true"></div>
     <div class="galeria-controles"
       @pointerenter="punteroEnControles = $event.pointerType === 'mouse'"
       @pointerleave="punteroEnControles = false">
@@ -152,7 +158,7 @@ watch([rotando, seleccion], ([activo], _, onCleanup) => {
   height: 100%;
   object-fit: cover;
 }
-.galeria-fotos img.activa:not(.foto-completa) { animation: respirar-foto 4.2s ease-out both; }
+.galeria-fotos img.activa:not(.foto-completa) { animation: respirar-foto var(--intervalo) ease-out both; }
 .galeria-spa[data-rotando="false"] img.activa:not(.foto-completa) { animation-play-state: paused; }
 .galeria-fotos .foto-completa { object-fit: contain; }
 @keyframes entrar-foto {
@@ -177,6 +183,29 @@ watch([rotando, seleccion], ([activo], _, onCleanup) => {
   background: #182820e6;
   font-size: .75rem;
 }
+.galeria-titulo {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4rem 1.2rem 4.7rem;
+  background: linear-gradient(transparent, #10251edb 60%);
+  pointer-events: none;
+  font: italic clamp(1.45rem, 2.5vw, 2rem) Georgia, serif;
+}
+.galeria-titulo span { display: block; }
+.galeria-tiempo {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #e4e8bb;
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .galeria-tiempo { animation: avanzar-tiempo var(--intervalo) linear both; }
+  .galeria-titulo span { animation: mostrar-titulo .6s ease-out backwards; }
+  .galeria-puntos button::after { transition: width .35s, background-color .35s; }
+}
+@keyframes avanzar-tiempo { from { transform: scaleX(0); } }
+@keyframes mostrar-titulo { from { opacity: 0; transform: translateY(.7rem); } }
 .galeria-controles {
   position: absolute;
   right: 0;
@@ -187,7 +216,6 @@ watch([rotando, seleccion], ([activo], _, onCleanup) => {
   align-items: center;
   gap: .4rem;
   padding: 1rem .85rem .85rem;
-  background: linear-gradient(transparent, #14231cd9);
 }
 .galeria-control {
   display: grid;

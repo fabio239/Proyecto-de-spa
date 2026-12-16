@@ -53,4 +53,10 @@ const moneda = new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BO
 .servicio-datos dt { color: #43594c; font-size: .84rem; }
 .servicio-datos dd { margin: .1rem 0 0; font-size: 1.12rem; font-weight: 700; }
 .servicio-info .button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-radius: .65rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .servicio-card { transition: translate .35s, box-shadow .35s; }
+  .servicio-foto { transition: scale .7s cubic-bezier(.22,.75,.22,1); }
+  .servicio-card:is(:hover, :focus-within) { translate: 0 -.35rem; box-shadow: 0 1rem 2rem #20362e20; }
+  .servicio-card:is(:hover, :focus-within) .servicio-foto { scale: 1.045; }
+}
 </style>

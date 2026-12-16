@@ -127,7 +127,7 @@ async function alternar() {
           <textarea ref="entrada" v-model.trim="pregunta" rows="2" maxlength="800" required :disabled="enviando" aria-describedby="aviso-chat"></textarea>
         </label>
         <p id="aviso-chat">Puedes preguntar sin una cuenta. Las consultas se guardan; no incluyas datos sensibles.</p>
-        <button :disabled="cargando || enviando || !pregunta">{{ enviando ? 'Consultando…' : 'Enviar consulta' }}</button>
+        <button :aria-busy="enviando" :disabled="cargando || enviando || !pregunta">{{ enviando ? 'Consultando…' : 'Enviar consulta' }}</button>
       </form>
   </section>
   </div>
@@ -154,4 +154,12 @@ async function alternar() {
 .conversacion p { padding: .75rem 1rem; border-radius: .75rem; background: #f4f3ef; white-space: pre-wrap; overflow-wrap: anywhere; }
 .conversacion .pregunta { background: #e8f0e9; margin-inline-start: 12%; }
 textarea { display: block; width: 100%; box-sizing: border-box; padding: .75rem; font: inherit; resize: vertical; }
+@media (prefers-reduced-motion: no-preference) {
+  .asistente, .conversacion li:last-child { animation: aparecer .32s ease-out; }
+  .flotante .asistente { transform-origin: bottom right; animation: abrir-chat .32s cubic-bezier(.2,.8,.25,1.12); }
+  .lanzador { animation: aparecer .5s .6s backwards; }
+  .lanzador:hover img { rotate: -8deg; }
+  .lanzador img { transition: rotate .3s; }
+}
+@keyframes abrir-chat { from { opacity: 0; transform: translateY(.75rem) scale(.93); } }
 </style>

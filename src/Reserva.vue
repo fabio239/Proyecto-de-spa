@@ -98,9 +98,13 @@ async function reservar() {
     <div v-if="errorCarga" class="card" role="alert">
       <p>{{ errorCarga }}</p><button @click="cargar">Reintentar</button>
     </div>
-    <p v-else-if="!agenda" role="status">Cargando formulario…</p>
+    <p v-else-if="!agenda" role="status" aria-busy="true">Cargando formulario…</p>
     <p v-else-if="!servicios.length">No hay servicios disponibles.</p>
     <div v-else-if="registro" class="card confirmation" role="status">
+      <svg class="confirmada" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="24" fill="#274b3a" />
+        <path d="M12 24l8 8 16-17" fill="none" stroke="#fffbed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+      </svg>
       <p class="eyebrow">SOLICITUD REGISTRADA</p>
       <h2>{{ servicio.nombre }}</h2>
       <p>{{ fechaElegida }} · {{ registro.hora }}</p>
@@ -147,7 +151,7 @@ async function reservar() {
         <div v-if="errorHoras" role="alert">{{ errorHoras }} <button class="text-button" type="button" @click="recarga++">Reintentar</button></div>
         <p v-else-if="servicioId && fecha && !cargandoHoras && !horas.length" role="status">No hay horarios para esa fecha. Prueba con otro día.</p>
         <p v-if="aviso" role="alert" class="error">{{ aviso }}</p>
-        <button :disabled="enviando || !hora">{{ enviando ? 'Registrando…' : 'Enviar solicitud simulada' }}</button>
+        <button :aria-busy="enviando" :disabled="enviando || !hora">{{ enviando ? 'Registrando…' : 'Enviar solicitud simulada' }}</button>
       </form>
 
       <aside class="booking-summary card">
@@ -155,7 +159,7 @@ async function reservar() {
         <button class="text-button" :disabled="enviando" @click="clienteActual = null">Cambiar de cuenta</button>
         <h2>Tu experiencia</h2>
         <template v-if="servicio">
-          <dl><dt>Tratamiento</dt><dd>{{ servicio.nombre }}</dd>
+          <dl :key="servicio.id"><dt>Tratamiento</dt><dd>{{ servicio.nombre }}</dd>
             <dt>Duración</dt><dd>{{ servicio.duracion }} min</dd>
             <dt>Fecha y hora</dt><dd>{{ fechaElegida || 'Sin fecha' }}<template v-if="hora"> · {{ hora }}</template></dd>
             <dt>Tarifa simulada</dt><dd>Bs {{ servicio.precio }}</dd></dl>
@@ -167,3 +171,10 @@ async function reservar() {
     </div>
   </section>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .confirmada path { stroke-dasharray: 1; animation: trazar .48s .18s ease-out backwards; }
+}
+@keyframes trazar { from { stroke-dashoffset: 1; } }
+</style>

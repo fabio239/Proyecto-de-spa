@@ -48,7 +48,7 @@ async function acceder() {
 
 <template>
   <form @submit.prevent="acceder">
-    <fieldset :disabled="ocupado">
+    <fieldset :key="registro" :disabled="ocupado">
       <legend>{{ registro ? 'Crea tu cuenta' : 'Inicia sesión' }}{{ motivo ? ' ' + motivo : '' }}</legend>
       <p v-if="!registro">Usa el mismo correo y contraseña para recuperar tus citas.</p>
       <label v-if="registro">Nombre completo
@@ -67,7 +67,7 @@ async function acceder() {
     </fieldset>
     <p v-if="esDemoWeb" class="aviso-demo">Usa datos ficticios. La cuenta de prueba solo funciona en este navegador.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <button :disabled="ocupado">{{ ocupado ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}</button>
+    <button :aria-busy="ocupado" :disabled="ocupado">{{ ocupado ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}</button>
     <button class="text-button" type="button" :disabled="ocupado" @click="registro = !registro; error = ''; clave = ''">
       {{ registro ? 'Ya tengo una cuenta' : 'Crear una cuenta nueva' }}
     </button>

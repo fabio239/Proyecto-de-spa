@@ -210,6 +210,9 @@ onBeforeUnmount(() => {
       <aside class="docs-entorno" aria-label="Entorno de pruebas">
         <span class="eyebrow">ENTORNO ACTUAL</span>
         <strong><span class="docs-indicador" aria-hidden="true"></span>Servidor REST</strong>
+        <svg class="docs-senal" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 20H35L44 13L52 26L64 4L76 32L86 20H128L136 16L144 24L154 9L166 28L174 20H240" pathLength="1" />
+        </svg>
         <code>{{ servidor }}</code>
         <div v-if="contrato" class="docs-version">
           <span>API {{ contrato.info.version }}</span><span>OpenAPI {{ contrato.openapi }}</span>
@@ -254,7 +257,7 @@ onBeforeUnmount(() => {
         </label>
       </aside>
 
-      <section class="docs-ficha" aria-labelledby="titulo-operacion">
+      <section :key="seleccion" class="docs-ficha" aria-labelledby="titulo-operacion">
         <div class="docs-ruta">
           <span class="docs-metodo" :data-metodo="operacion.verbo">{{ operacion.verbo }}</span>
           <code>{{ operacion.ruta }}</code>
@@ -299,8 +302,8 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="docs-prueba">
-          <button v-if="puedeProbar" type="button" :disabled="consultando || !puedeEjecutar" @click="ejecutar">
-            {{ consultando ? 'Consultando…' : 'Probar consulta' }} <span aria-hidden="true">→</span>
+          <button v-if="puedeProbar" type="button" :aria-busy="consultando" :disabled="consultando || !puedeEjecutar" @click="ejecutar">
+            {{ consultando ? 'Consultando…' : 'Probar consulta' }} <span aria-hidden="true">{{ consultando ? '' : '→' }}</span>
           </button>
           <p>{{ puedeProbar ? 'Solo lectura. No modifica citas ni cuentas.' : 'Consulta el ejemplo; esta operación no se ejecuta desde el explorador.' }}</p>
           <span v-if="resultado" class="docs-sr" role="status">{{ resultado.codigo ? `Respuesta HTTP ${resultado.codigo}` : 'No se recibió respuesta' }}</span>
@@ -316,10 +319,10 @@ onBeforeUnmount(() => {
           <p v-if="ejemploElegido" class="docs-estado-http">{{ ejemploElegido.description }}</p>
         </div>
 
-        <div class="docs-terminal" aria-label="Resultado de la operación">
+        <div class="docs-terminal" :aria-busy="consultando" aria-label="Resultado de la operación">
           <div class="docs-terminal-barra">
             <div>
-              <span class="docs-salida-codigo" :data-error="(resultado?.codigo ?? Number(ejemploElegido?.codigo)) >= 400">
+              <span class="docs-salida-codigo" :data-error="resultado ? !resultado.codigo || resultado.codigo >= 400 : Number(ejemploElegido?.codigo) >= 400">
                 {{ resultado ? (resultado.codigo ? `HTTP ${resultado.codigo}` : 'Sin conexión') : `HTTP ${ejemploElegido?.codigo}` }}
               </span>
               <span v-if="resultado" class="docs-tipo-salida">{{ resultado.duracion }} ms</span>
@@ -328,7 +331,7 @@ onBeforeUnmount(() => {
             <button v-if="textoSalida" type="button" class="docs-copiar" @click="copiarSalida">Copiar JSON</button>
           </div>
           <p v-if="resultado?.solicitudId" class="docs-request-id">Solicitud: <code>{{ resultado.solicitudId }}</code></p>
-          <pre v-if="textoSalida" tabindex="0" aria-label="Respuesta JSON">{{ textoSalida }}</pre>
+          <pre v-if="textoSalida" :key="resultado ? 'respuesta' : codigoEjemplo" tabindex="0" aria-label="Respuesta JSON">{{ textoSalida }}</pre>
           <p v-else class="docs-salida-vacia">{{ esquemaRespuesta ? 'Consulta el esquema para ver los campos de esta respuesta.' : 'La respuesta no tiene cuerpo.' }}</p>
           <p v-if="avisoCopia" class="docs-copia-aviso" role="status">{{ avisoCopia }}</p>
         </div>
@@ -445,6 +448,40 @@ onBeforeUnmount(() => {
 .docs-estado { margin: 1.25rem 0 0; padding: 1.15rem; }
 .docs-estado p { margin-top: 0; }
 .docs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.docs-senal { width: 100%; height: 2.25rem; fill: none; stroke: #c3dca4; stroke-width: 1.6; stroke-linejoin: round; }
+.docs-terminal { position: relative; }
+.docs-terminal[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: #c3dca4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docs-cabecera, .docs-ficha, .docs-terminal pre, .docs-copia-aviso, .docs-detalles[open] pre {
+    animation: aparecer .32s ease-out backwards;
+  }
+  .docs-senal path { stroke-dasharray: 1; animation: senal 1.4s ease-out backwards; }
+  .docs-indicador { animation: pulso 1.6s ease-out 2; }
+  .docs-operacion, .docs-codigos button, .docs-descarga { transition: translate .2s, background-color .2s, color .2s; }
+  .docs-operacion:hover { translate: 3px 0; }
+  .docs-codigos button:hover, .docs-descarga:hover { translate: 0 -2px; }
+  .docs-prueba button[aria-busy="true"] span {
+    width: 1em;
+    height: 1em;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: girar .8s linear infinite;
+  }
+  .docs-terminal[aria-busy="true"]::after {
+    background: linear-gradient(90deg, transparent, #c3dca4, transparent);
+    animation: consulta 1s ease-in-out infinite;
+  }
+}
+@keyframes senal { from { stroke-dashoffset: 1; } }
+@keyframes pulso { to { box-shadow: 0 0 0 .7rem #c3dca400; } }
+@keyframes consulta { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (max-width: 47rem) {
   .docs-workspace, .docs-cabecera { grid-template-columns: minmax(0, 1fr); }
   .docs-indice { position: static; }

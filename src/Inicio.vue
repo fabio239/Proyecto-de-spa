@@ -18,7 +18,12 @@ function alternarExperiencia(id) {
   <section class="hero" aria-labelledby="titulo-inicio">
     <OndasSpa />
     <div class="hero-copy">
-      <p class="eyebrow hero-location">CALACOTO, LA PAZ</p>
+      <RouterLink class="eyebrow hero-location" :to="{ path: '/', hash: '#ubicacion' }" aria-label="Ver mapa de Calacoto, La Paz">
+        <svg width="17" height="20" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M18 9c0 6-8 13-8 13S2 15 2 9a8 8 0 1 1 16 0Z"/><circle cx="10" cy="9" r="3"/>
+        </svg>
+        CALACOTO, LA PAZ
+      </RouterLink>
       <h1 id="titulo-inicio">El descanso<br>también es <em>bienestar.</em></h1>
       <p>Masajes, sauna y piscina climatizada en Calacoto. Explora las experiencias y elige tu próxima visita simulada.</p>
       <div class="hero-actions">
@@ -94,8 +99,8 @@ function alternarExperiencia(id) {
 .hero-copy > p:not(.eyebrow) { max-width: 37ch; color: #435748; font-size: 1.05rem; }
 .hero h1 { margin: .45em 0 .32em; font-size: clamp(2.6rem, 5.4vw, 5rem); letter-spacing: -.065em; line-height: .98; }
 .hero h1 em { color: #647557; font-weight: inherit; }
-.hero-location { display: flex; align-items: center; gap: .65rem; color: #52664e; }
-.hero-location::before { content: ""; width: 1.6rem; height: 1px; background: currentColor; }
+.hero-location { display: flex; align-items: center; width: fit-content; gap: .5rem; color: #52664e; text-decoration: none; }
+.hero-location:hover { text-decoration: underline; text-underline-offset: .3rem; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.2rem; margin-top: 1.5rem; }
 .hero-actions .button { padding-inline: 1.15rem; border-radius: 999px; }
 .hero-actions .secondary-link { text-underline-offset: .32rem; }
